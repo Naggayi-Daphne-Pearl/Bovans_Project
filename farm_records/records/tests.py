@@ -415,6 +415,15 @@ class WorkerTests(Base):
         self.client.force_login(self.sup)
         self.assertNotContains(self.client.get('/'), 'class="kpis"')            # supervisor keeps the simpler home
 
+    def test_menu_present_for_every_role_and_css_turns_it_into_a_sidebar(self):
+        css = open('static/css/farm.css').read()
+        self.assertIn('@media(min-width:1024px){\n  .has-tabs{padding-left:230px}', css)
+        owner = User.objects.create_user('own3', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
+        for u in (self.worker, self.sup, owner):
+            self.client.force_login(u)
+            r = self.client.get('/')
+            self.assertContains(r, 'class="tabs"'); self.assertContains(r, 'has-tabs')
+
     def test_line_chart_helper(self):
         from records.charts import line_chart
         self.assertEqual(line_chart(['a'], [{'values': [1]}], 't'), '')                 # one point: no chart
