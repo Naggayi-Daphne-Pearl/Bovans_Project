@@ -1,7 +1,7 @@
 from .permissions import is_worker
 
 TABS = {
-    'today': 'today', 'vaccines': 'vaccines', 'vaccine_given': 'vaccines', 'vaccine_plan': 'vaccines',
+    'today': 'today', 'batch': 'today', 'vaccines': 'vaccines', 'vaccine_given': 'vaccines', 'vaccine_plan': 'vaccines',
     'add': 'add', 'recent': 'entries', 'notes': 'notes', 'note_new': 'notes', 'team': 'team', 'team_new': 'team', 'team_edit': 'team',
 }
 

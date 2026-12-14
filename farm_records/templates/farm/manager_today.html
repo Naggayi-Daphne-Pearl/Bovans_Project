@@ -1,17 +1,28 @@
-{% extends "base_legacy.html" %}{% block content %}
-<h2 class="mb-1">Today</h2>
-<p class="text-muted">{{ today|date:"l, j F Y" }} ·
-{% if missing %}<strong class="text-danger">{{ missing }} batch{{ missing|pluralize:"es" }} still need today's eggs</strong>{% else %}<strong class="text-success">All batches recorded today </strong>{% endif %}</p>
-{% for b, s in cards %}
-<div class="card mb-3 border-{{ s.lay_status }} border-2"><div class="card-body">
-  <div class="d-flex justify-content-between"><h5 class="card-title mb-0"><a href="{% url 'batch' b.pk %}" class="text-decoration-none">{{ b.name }}</a></h5>
-    <span class="badge text-bg-{{ s.lay_status }}">{% if s.actual_lay %}Laying {{ s.actual_lay }}% (target {{ s.target_lay }}%){% else %}No data{% endif %}</span></div>
-  <div class="text-muted small mb-2">{{ b.house }} · {{ s.age_days }} days (week {{ s.age_week }}) · {{ s.phase|default:"—" }} feed · {{ s.live }} birds</div>
-  <div class="d-grid gap-2">
-    {% if s.daily_done %}<a class="btn btn-outline-success" href="{% url 'daily' b.pk %}">Eggs entered today (edit)</a>
-    {% else %}<a class="btn btn-danger" href="{% url 'daily' b.pk %}">Enter today's eggs for {{ b.name }}</a>{% endif %}
-    {% if s.weekly_done %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'weekly' b.pk %}">Weekly weight & deaths entered</a>
-    {% else %}<a class="btn btn-warning" href="{% url 'weekly' b.pk %}">Weekly weight & deaths due</a>{% endif %}
-  </div></div></div>
-{% empty %}<p>No active batches. Add them in <a href="/admin/">admin</a>.</p>{% endfor %}
+{% extends 'base.html' %}{% block title %}Farm today{% endblock %}{% block content %}
+<div class="kicker">{{ today|date:"l" }}</div><h1>{{ today|date:"j F" }}</h1>
+<div class="stack">
+<section class="card" aria-label="Farm progress">
+  <div class="prog-top"><span class="prog-t">{{ done }} of {{ total }} jobs done</span><span class="dd">{{ houses }} house{{ houses|pluralize:"s" }} · {{ birds }} birds</span></div>
+  <div class="bar"><i style="--n:{{ done }};--t:{{ total|default:1 }}"></i></div>
+</section>
+
+{% if attention %}<section class="card also"><h2>Needs attention</h2>
+  {% for a in attention %}{% if a.href %}<a class="task todo att-{{ a.level }}" href="{{ a.href }}">{% else %}<div class="task todo att-{{ a.level }}">{% endif %}
+    <span class="ti warn" aria-hidden="true">!</span>
+    <span class="tt"><b>{{ a.title }}</b><small>{{ a.text }}</small></span>{% if a.go %}<span class="tb">{{ a.go }}</span>{% endif %}
+  {% if a.href %}</a>{% else %}</div>{% endif %}{% endfor %}
+</section>{% else %}<section class="card"><div class="task done" style="border:0;min-height:0"><span class="ti" aria-hidden="true"></span><span class="tt"><b>Nothing needs attention</b><small>No open problems or vaccinations due</small></span></div></section>{% endif %}
+
+{% for c in cards %}
+<a class="card house mhouse" href="{% url 'batch' c.batch.pk %}" aria-label="{{ c.batch.label }}">
+  <div class="hrow"><div class="badge">{{ c.batch.house_number|default:forloop.counter }}</div>
+    <div class="hname"><b>{{ c.batch.short_name }}</b><span>Week {{ c.s.age_week }} · {{ c.s.live }} birds</span></div>
+    <span class="hcount{% if c.done == c.total %} all{% endif %}">{{ c.done }} of {{ c.total }}</span></div>
+  <div class="chips3 mchips">{% for label, ok in c.jobs %}<i class="c {% if ok %}ok{% else %}no{% endif %}">{{ label }}</i>{% endfor %}</div>
+  <div class="mline"><span>Laying</span><b>{% if c.s.actual_lay %}{{ c.s.actual_lay }}%{% else %}No data{% endif %}</b>
+    {% if c.s.actual_lay %}<i class="pill {% if c.s.lay_status == 'success' %}done{% elif c.s.lay_status == 'warning' %}partial{% elif c.s.lay_status == 'danger' %}missing{% endif %}">{% if c.s.lay_status == 'success' %}On track{% elif c.s.lay_status == 'warning' %}Slightly low{% elif c.s.lay_status == 'danger' %}Low{% endif %}</i>{% endif %}</div>
+  <div class="mline"><span>Workers</span><b class="wk">{% if c.workers %}{{ c.workers|join:", " }}{% else %}None assigned{% endif %}</b></div>
+</a>
+{% empty %}<p class="sub">No active houses yet. Add them in the <a href="/admin/">admin</a>.</p>{% endfor %}
+</div>
 {% endblock %}

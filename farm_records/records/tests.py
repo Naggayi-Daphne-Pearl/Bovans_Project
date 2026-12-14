@@ -356,6 +356,54 @@ class WorkerTests(Base):
         self.daily(self.b1, trays=18, loose_eggs=3, cracked=9)                                       # ignored for workers when off
         self.assertEqual(DailyRecord.objects.get().cracked, 0)
 
+    def test_manager_home_shows_attention_jobs_and_no_cdn(self):
+        self.daily(self.b1)                                                      # b1 eggs done, b2 not
+        self.mktask(days=-2, name='Gumboro')
+        self.note(urgent='on')
+        owner = User.objects.create_user('own', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
+        for u in (self.sup, owner):
+            self.client.force_login(u)
+            r = self.client.get('/')
+            self.assertEqual(r.status_code, 200)
+            self.assertNotContains(r, 'cdn.jsdelivr')                             # self-hosted: no external requests
+            self.assertContains(r, 'Needs attention')
+            self.assertContains(r, '1 open, 1 urgent')                            # problems
+            self.assertContains(r, '1 due now (1 late)')                          # vaccinations
+            self.assertContains(r, 'No eggs entered yet today')
+            self.assertContains(r, 'No worker assigned')                          # b2 has no worker
+            self.assertContains(r, 'jobs done')
+            self.assertContains(r, f'/batch/{self.b1.pk}/')                       # card links to the house page
+            self.assertContains(r, 'class="tabs"')                                # same tab bar as workers
+        self.assertEqual(self.client.get(f'/batch/{self.b1.pk}/').status_code, 200)
+
+    def test_house_page_scorecard_svg_charts_no_cdn(self):
+        for i in range(1, 6):
+            DailyRecord.objects.create(batch=self.b1, date=date.today() - timedelta(days=i), eggs_collected=500 + i * 3,
+                                       avg_egg_weight_g=63 + i / 10, deaths=1, cracked=5, entered_by=self.worker)
+            FeedRecord.objects.create(batch=self.b1, date=date.today() - timedelta(days=i), feed_kg=68, entered_by=self.worker)
+        WeeklyRecord.objects.create(batch=self.b1, week_start=monday(date.today()) - timedelta(days=7), avg_body_weight_g=1900, entered_by=self.worker)
+        WeeklyRecord.objects.create(batch=self.b1, week_start=monday(date.today()) - timedelta(days=14), avg_body_weight_g=1880, entered_by=self.worker)
+        self.client.force_login(self.sup)
+        r = self.client.get(f'/batch/{self.b1.pk}/')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'cdn.jsdelivr'); self.assertNotContains(r, '<canvas')
+        self.assertContains(r, '<svg class="chart"', count=4)                       # four charts, drawn on the server
+        self.assertContains(r, 'How it is doing'); self.assertContains(r, 'Feed per bird, 7 days'); self.assertContains(r, 'Bad eggs, 7 days')
+        self.assertContains(r, 'class="tabs"')
+        # a brand new house with no records must not crash and says so
+        new = Batch.objects.create(name='B9', arrival_date=date.today(), placed_count=100)
+        r = self.client.get(f'/batch/{new.pk}/')
+        self.assertEqual(r.status_code, 200); self.assertContains(r, 'Not enough days recorded yet')
+        self.client.force_login(self.worker)
+        self.assertEqual(self.client.get(f'/batch/{self.b1.pk}/').status_code, 403)   # workers never see targets or charts
+
+    def test_line_chart_helper(self):
+        from records.charts import line_chart
+        self.assertEqual(line_chart(['a'], [{'values': [1]}], 't'), '')                 # one point: no chart
+        self.assertEqual(line_chart(['a', 'b'], [{'values': [None, None]}], 't'), '')
+        svg = line_chart(['1 Jan', '2 Jan', '3 Jan'], [{'values': [5, None, 5], 'color': '#000'}], 'x<y')   # gap and flat line are fine
+        self.assertIn('<svg', svg); self.assertIn('x&lt;y', svg)
+
     def test_weekly_weigher_saves_average_and_count(self):
         r = self.client.post(f'/batch/{self.b1.pk}/weekly/', {'week_start': monday(date.today()).isoformat(),
                              'avg_body_weight_g': 1943, 'birds_weighed': 7}, HTTP_X_REQUESTED_WITH='fetch')

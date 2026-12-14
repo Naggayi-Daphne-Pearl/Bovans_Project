@@ -1,6 +1,6 @@
 /* Caches the app shell and the entry pages (they hold only a batch name and date) so entry works with no signal.
    Network first with a short timeout: on slow data the cached page appears fast. POSTs are never cached. */
-var V = 'farm-v27', SHELL = ['/static/css/farm.css', '/static/js/queue.js', '/static/manifest.json', '/static/icon.svg'];
+var V = 'farm-v31', SHELL = ['/static/css/farm.css', '/static/js/queue.js', '/static/manifest.json', '/static/icon.svg'];
 var PAGES = /^\/(recent\/|add\/|more\/|waiting\/|notes\/new\/|vaccines\/|vaccines\/\d+\/given\/|batch\/\d+\/(daily|weekly|feed|lights)\/)?$/;  // query strings are part of the cache key, so week and month pages work offline once visited
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

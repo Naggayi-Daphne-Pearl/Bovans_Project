@@ -73,9 +73,56 @@ def today(request):
             'cards': cards, 'today': td, 'done': done_all, 'total': total_all,
             'vac_total': len(vac), 'vac_due': len(vac_due), 'vac_late': sum(t.st == 'overdue' for t in vac_due),
             'open_notes': open_notes})
-    cards = [(b, snapshot(b)) for b in batches]
-    missing = sum(not s['daily_done'] for _, s in cards)
-    return render(request, 'farm/manager_today.html', {'cards': cards, 'missing': missing, 'today': date.today()})
+    return _manager_today(request, batches)
+
+
+def _manager_today(request, batches):
+    """Supervisor / owner home: what needs attention, then one card per house with today's jobs."""
+    from django.urls import reverse
+
+    from .vaccine_views import tasks_for
+    td = date.today()
+    cards, done_all, total_all = [], 0, 0
+    no_eggs, no_worker = [], []
+    for b in batches:
+        s = snapshot(b, td)
+        jobs = [('Eggs', s['daily_done'])]
+        if b.track_feed:
+            jobs.append(('Feed', b.feed_records.filter(date=td).exists()))
+        if b.track_lights:
+            jobs.append(('Lights', b.light_records.filter(date=td).exists()))
+        if b.track_weights and (s['weekly_done'] or weekly_due()):
+            jobs.append(('Weigh birds', s['weekly_done']))
+        n_done = sum(ok for _, ok in jobs)
+        done_all += n_done
+        total_all += len(jobs)
+        from accounts.team import show_phone
+        workers = [w.first_name or show_phone(w.username) for w in b.workers.filter(is_active=True)]
+        if not s['daily_done']:
+            no_eggs.append(b)
+        if not workers:
+            no_worker.append(b)
+        cards.append({'batch': b, 's': s, 'jobs': jobs, 'done': n_done, 'total': len(jobs), 'workers': workers})
+    vac = [t for t in tasks_for(request.user, td) if t.st in ('overdue', 'due')]
+    open_notes = Note.objects.filter(resolved_at__isnull=True)
+    attention = []
+    urgent = open_notes.filter(urgent=True).count()
+    if open_notes.count():
+        attention.append({'level': 'bad' if urgent else 'warn', 'href': reverse('notes'), 'title': 'Problems reported',
+                          'text': f'{open_notes.count()} open' + (f', {urgent} urgent' if urgent else ''), 'go': 'Read'})
+    if vac:
+        late = sum(t.st == 'overdue' for t in vac)
+        attention.append({'level': 'bad' if late else 'warn', 'href': reverse('vaccines'), 'title': 'Vaccinations',
+                          'text': f'{len(vac)} due now' + (f' ({late} late)' if late else ''), 'go': 'Open'})
+    if no_worker:
+        attention.append({'level': 'bad', 'href': reverse('team'), 'title': 'No worker assigned',
+                          'text': ', '.join(b.short_name for b in no_worker), 'go': 'Assign'})
+    if no_eggs:
+        attention.append({'level': 'warn', 'href': '', 'title': 'No eggs entered yet today',
+                          'text': ', '.join(b.short_name for b in no_eggs), 'go': ''})
+    return render(request, 'farm/manager_today.html', {
+        'cards': cards, 'today': td, 'done': done_all, 'total': total_all, 'attention': attention,
+        'houses': len(cards), 'birds': sum(c['s']['live'] for c in cards)})
 
 
 @login_required
@@ -230,21 +277,89 @@ def recent(request):
     return render(request, 'farm/recent_entries.html', ctx)
 
 
+def _tone(actual, target, amber, red, higher_is_bad=False):
+    """Plain status for the scorecard: ok / watch / bad / none."""
+    if actual is None or target is None:
+        return 'none'
+    gap = (float(actual) - float(target)) if higher_is_bad else (float(target) - float(actual))
+    return 'ok' if gap <= amber else 'watch' if gap <= red else 'bad'
+
+
 @login_required
 def batch_detail(request, pk):
+    """House page for supervisors and owners: scorecard against breed targets, charts and recent days."""
+    from bisect import bisect_left
+
+    from . import charts
     if is_worker(request.user):
         return HttpResponseForbidden('Charts and targets are for supervisors and owners.')
     batch = get_object_or_404(Batch, pk=pk)
-    since = date.today() - timedelta(days=30)
+    td = date.today()
+    snap = snapshot(batch)
+    since = td - timedelta(days=29)
     days = list(batch.daily_records.filter(date__gte=since).order_by('date'))
-    chart = {'labels': [d.date.strftime('%d %b') for d in days],
-             'lay': [d.lay_pct() for d in days],
-             'lay_target': [float(s.target_lay_pct) if (s := batch.standard(d.date)) and s.target_lay_pct else None for d in days],
-             'egg': [float(d.avg_egg_weight_g) for d in days],
-             'egg_target': [float(s.target_egg_weight_g) if (s := batch.standard(d.date)) and s.target_egg_weight_g else None for d in days]}
+    # birds alive on each day, worked out once (not one query per day)
+    all_deaths = list(batch.daily_records.order_by('date').values_list('date', 'deaths'))
+    dates, run, cum = [], [], 0
+    for d_, k in all_deaths:
+        dates.append(d_); run.append(cum); cum += k
+    alive = lambda d_: batch.placed_count - (run[bisect_left(dates, d_)] if bisect_left(dates, d_) < len(run) else cum)
+    labels = [d_.date.strftime('%-d %b') for d_ in days]
+    lay = [round(d_.eggs_collected / alive(d_.date) * 100, 1) if alive(d_.date) > 0 else None for d_ in days]
+    stds = [batch.standard(d_.date) for d_ in days]
+    feeds = {f.date: f for f in batch.feed_records.filter(date__gte=since)}
+    gpb = [round(float(feeds[d_.date].feed_kg) * 1000 / alive(d_.date)) if d_.date in feeds and alive(d_.date) > 0 else None for d_ in days]
+    wk = list(reversed(list(batch.weekly_records.all()[:12])))
+    wk_std = [batch.standard(w.week_start) for w in wk]
+    chart_set = [
+        {'title': 'Laying rate', 'unit': '%', 'now': lay[-1] if lay else None,
+         'target': float(snap['target_lay']) if snap['target_lay'] else None,
+         'svg': charts.line_chart(labels, [
+             {'values': [float(x.target_lay_pct) if x and x.target_lay_pct else None for x in stds], 'color': charts.GREY, 'dashed': True, 'dots': False},
+             {'values': lay, 'color': charts.GREEN}], 'Laying rate against target, last 30 days')},
+        {'title': 'Egg weight', 'unit': ' g', 'now': float(days[-1].avg_egg_weight_g) if days else None,
+         'target': float(snap['target_egg_weight']) if snap['target_egg_weight'] else None,
+         'svg': charts.line_chart(labels, [
+             {'values': [float(x.target_egg_weight_g) if x and x.target_egg_weight_g else None for x in stds], 'color': charts.GREY, 'dashed': True, 'dots': False},
+             {'values': [float(d_.avg_egg_weight_g) for d_ in days], 'color': charts.GREEN}], 'Egg weight against target, last 30 days')},
+        {'title': 'Feed per bird', 'unit': ' g', 'now': next((v for v in reversed(gpb) if v is not None), None), 'target': None,
+         'svg': charts.line_chart(labels, [{'values': gpb, 'color': charts.GREEN}], 'Grams of feed per bird per day, last 30 days')},
+        {'title': 'Bird weight (weekly)', 'unit': ' g', 'now': wk[-1].avg_body_weight_g if wk else None,
+         'target': snap['target_body_weight'],
+         'svg': charts.line_chart([w.week_start.strftime('%-d %b') for w in wk], [
+             {'values': [x.target_body_weight_g if x else None for x in wk_std], 'color': charts.GREY, 'dashed': True, 'dots': False},
+             {'values': [w.avg_body_weight_g for w in wk], 'color': charts.GREEN}], 'Bird weight against target by week')},
+    ]
+    last7 = [d_ for d_ in days if d_.date > td - timedelta(days=7)]
+    eggs7 = sum(d_.eggs_collected for d_ in last7)
+    bad7 = sum(d_.bad_eggs for d_ in last7)
+    g7 = [v for v, d_ in zip(gpb, days) if v is not None and d_.date > td - timedelta(days=7)]
+    light = batch.light_records.first()
+    mort_target = float(snap['target_mortality_pct']) if snap['target_mortality_pct'] is not None else None
+    score = [
+        {'label': 'Laying', 'now': f"{snap['actual_lay']}%" if snap['actual_lay'] is not None else None,
+         'target': f"{snap['target_lay']}%" if snap['target_lay'] is not None else None,
+         'tone': _tone(snap['actual_lay'], snap['target_lay'], 2, 5)},
+        {'label': 'Egg weight', 'now': f"{snap['actual_egg_weight']} g" if snap['actual_egg_weight'] is not None else None,
+         'target': f"{snap['target_egg_weight']} g" if snap['target_egg_weight'] is not None else None,
+         'tone': _tone(snap['actual_egg_weight'], snap['target_egg_weight'], 1.5, 3)},
+        {'label': 'Bird weight', 'now': f"{snap['actual_body_weight']} g" if snap['actual_body_weight'] is not None else None,
+         'target': f"{snap['target_body_weight']} g" if snap['target_body_weight'] is not None else None,
+         'tone': _tone(snap['actual_body_weight'], snap['target_body_weight'], (snap['target_body_weight'] or 0) * .03, (snap['target_body_weight'] or 0) * .06)},
+        {'label': 'Deaths, 7 days', 'now': f"{snap['actual_deaths']} ({snap['actual_mortality_pct']}%)" if snap['actual_mortality_pct'] is not None else None,
+         'target': f"{mort_target}%" if mort_target is not None else None,
+         'tone': _tone(snap['actual_mortality_pct'], mort_target, (mort_target or 0) * 1.5, (mort_target or 0) * 3, higher_is_bad=True)},
+    ]
+    extras = [
+        {'label': 'Feed per bird, 7 days', 'now': f'{round(sum(g7) / len(g7))} g a day' if g7 else None},
+        {'label': 'Bad eggs, 7 days', 'now': f'{round(bad7 * 100 / eggs7, 1)}% of eggs' if eggs7 else None},
+        {'label': 'Lights, latest', 'now': f'{light.hours_text} on {light.date:%-d %b}' if light else None},
+    ]
+    from accounts.team import show_phone
+    workers = [w.first_name or show_phone(w.username) for w in batch.workers.filter(is_active=True)]
     return render(request, 'farm/batch.html', {
-        'batch': batch, 's': snapshot(batch), 'chart': chart,
-        'weekly': batch.weekly_records.all()[:8], 'daily': list(reversed(days))[:10]})
+        'batch': batch, 's': snap, 'score': score, 'extras': extras, 'charts': chart_set, 'workers': workers,
+        'recent': [{'d': d_, 'lay': lay[i], 'feed': gpb[i]} for i, d_ in reversed(list(enumerate(days)))][:10]})
 
 
 def service_worker(request):
