@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}My entries{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Today</a>
+<a class="back" href="{{ home_url }}">← Today</a>
 <h1 class="s">My entries</h1><p class="sub">What you have filled in, day by day</p>
 <div class="switch" role="tablist"><a class="{% if view == 'list' %}on{% endif %}" href="{% url 'recent' %}">Week list</a><a class="{% if view == 'calendar' %}on{% endif %}" href="?view=calendar">Calendar</a></div>
 <div class="stack">

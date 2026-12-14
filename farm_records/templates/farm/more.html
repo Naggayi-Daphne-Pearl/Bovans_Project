@@ -4,7 +4,7 @@
   <section class="card list">
     <a class="lrow" href="{% url 'waiting' %}"><span><b>Waiting to send</b><small>Entries saved on this phone</small></span><i class="tag wait hide" data-qwait2><span data-qcount>0</span></i></a>
     <a class="lrow" href="{% url 'notes' %}"><span><b>{% if worker %}My reports{% else %}Problems reported{% endif %}</b><small>{% if worker %}Problems you sent{% else %}What workers told you{% endif %}</small></span></a>
-    <a class="lrow" href="{% url 'recent' %}"><span><b>My entries</b><small>What you filled in, day by day</small></span></a>
+    {% if worker %}<a class="lrow" href="{% url 'recent' %}"><span><b>My entries</b><small>What you filled in, day by day</small></span></a>{% endif %}
     <a class="lrow" href="{% url 'vaccines' %}"><span><b>Vaccinations</b><small>Due and given</small></span></a>
   </section>
   {% if not worker %}<h2 class="sec">Farm settings</h2>

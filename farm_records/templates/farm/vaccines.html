@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Vaccinations{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Today</a>
+<a class="back" href="{{ home_url }}">← Today</a>
 <h1 class="s">Vaccinations</h1><p class="sub">{% if manager %}Plan and progress for every house{% else %}What is due and what you have given{% endif %}</p>
 <div class="stack">
   {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}

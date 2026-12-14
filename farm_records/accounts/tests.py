@@ -66,8 +66,8 @@ class TeamTests(TestCase):
         self.assertEqual(list(u.assigned_batches.all()), [self.b1])
         self.client.logout()
         self.assertEqual(self.client.post('/login/', {'phone': '0772123456', 'pin': '4321'}).status_code, 302)
-        self.assertContains(self.client.get('/'), 'House 1')
-        self.assertNotContains(self.client.get('/'), 'House 2')
+        self.assertContains(self.client.get('/', follow=True), 'House 1')
+        self.assertNotContains(self.client.get('/', follow=True), 'House 2')
 
     def test_owner_adds_and_edits_supervisors_but_supervisor_cannot(self):
         # a supervisor may not add or change supervisors, even by posting directly
@@ -98,8 +98,41 @@ class TeamTests(TestCase):
         self.client.logout()
         eve.is_active = True; eve.save()
         self.assertEqual(self.client.post('/login/', {'phone': '0772000111', 'pin': '1111'}).status_code, 302)
-        self.assertNotContains(self.client.get('/'), 'Reminders')                        # lands on the supervisor home, not the worker page
+        self.assertNotContains(self.client.get('/', follow=True), 'Reminders')                        # lands on the supervisor home, not the worker page
         self.assertEqual(self.client.get('/team/').status_code, 200)
+
+    def test_logout_ends_session_and_returns_to_farm_login(self):
+        r = self.client.post('/logout/')
+        self.assertRedirects(r, '/login/', fetch_redirect_response=False)       # not Django's admin "Logged out" page
+        self.assertEqual(self.client.get('/team/').status_code, 302)           # session is really gone
+        self.assertEqual(self.client.get('/login/').status_code, 200)
+        self.assertEqual(self.client.get('/logout/').status_code, 405)         # logout needs a POST: a link or image cannot log people out
+
+    def test_login_goes_to_own_home_and_never_to_another_site(self):
+        r = self.client.post('/login/?next=https://evil.example/', {'phone': '0700000011', 'pin': '5678'})
+        self.assertEqual(r.status_code, 302); self.assertEqual(r['Location'], '/')
+        self.client.logout()
+        r = self.client.post('/login/?next=/vaccines/', {'phone': '0700000011', 'pin': '5678'})
+        self.assertEqual(r['Location'], '/vaccines/')
+
+    def test_each_role_has_its_own_address(self):
+        owner = User.objects.create_user('256700000012', password='9012'); owner.groups.add(Group.objects.get(name='Owner'))
+        w = User.objects.create_user('256700000001', password='1234'); w.groups.add(Group.objects.get(name='Worker'))
+        homes = {'worker': '/worker/', 'supervisor': '/supervisor/', 'owner': '/owner/'}
+        for user, mine in ((w, 'worker'), (self.sup, 'supervisor'), (owner, 'owner')):
+            self.client.force_login(user)
+            r = self.client.get('/')
+            self.assertRedirects(r, homes[mine], fetch_redirect_response=False)               # bare address goes to your own home
+            self.assertEqual(self.client.get(homes[mine]).status_code, 200)
+            for other, url in homes.items():
+                if other != mine:                                                              # someone else's home sends you back to yours
+                    self.assertRedirects(self.client.get(url), homes[mine], fetch_redirect_response=False)
+        self.client.force_login(self.sup)                                                      # worker-only pages are not for managers
+        self.assertRedirects(self.client.get('/worker/entries/'), '/supervisor/', fetch_redirect_response=False)
+        self.assertRedirects(self.client.get('/worker/add/'), '/supervisor/', fetch_redirect_response=False)
+        self.assertEqual(self.client.get('/owner/export/').status_code, 403)                  # export is owner-only
+        self.client.logout()
+        self.assertEqual(self.client.get('/owner/').status_code, 302)                          # login still required
 
     def test_validation(self):
         for bad in ({'first_name': '', 'phone': '0772123456', 'pin': '1234'}, {'first_name': 'A', 'phone': 'abc', 'pin': '1234'},

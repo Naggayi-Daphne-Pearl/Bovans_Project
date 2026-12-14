@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Team{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Back</a>
+<a class="back" href="{{ home_url }}">← Back</a>
 <h1 class="s">Team</h1><p class="sub">Who works in which house</p>
 <div class="stack">
   {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}

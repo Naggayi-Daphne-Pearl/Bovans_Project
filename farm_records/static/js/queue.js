@@ -430,6 +430,7 @@
     f.addEventListener('submit', function (e) {
       if (f.dataset.checked) return;
       e.preventDefault();
+      if (!navigator.onLine) { alert('You have no signal. Log out when you are back online.'); return; }
       store.all().then(function (items) {
         if (items.length && !confirm(items.length + ' entry not sent yet. If you log out now it may be lost. Log out anyway?')) return;
         if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('clear');

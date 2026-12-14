@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Houses{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Back</a>
+<a class="back" href="{{ home_url }}">← Back</a>
 <h1 class="s">Houses</h1><p class="sub">You decide what workers see and record for each house</p>
 <p><a class="mini" href="{% url 'team' %}">Who works in which house →</a></p>
 <form method="post" class="stack">{% csrf_token %}

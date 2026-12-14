@@ -41,7 +41,7 @@ class WorkerTests(Base):
         self.assertEqual(self.client.get('/').status_code, 302)
 
     def test_today_shows_only_assigned_batches_and_no_targets(self):
-        r = self.client.get('/')
+        r = self.client.get('/', follow=True)
         self.assertContains(r, 'B1')
         self.assertNotContains(r, 'B2')
         self.assertNotContains(r, 'target')
@@ -94,24 +94,24 @@ class WorkerTests(Base):
         self.daily(self.b1)
         DailyRecord.objects.create(batch=self.b1, date=date.today() - timedelta(days=2), eggs_collected=500,
                                    avg_egg_weight_g=63, entered_by=self.worker)
-        r = self.client.get('/recent/')
+        r = self.client.get('/worker/entries/')
         self.assertContains(r, '<b>543</b>')
         self.assertContains(r, 'Past days are locked')
         # a day two days ago may fall in last week's page, so open it directly
-        r = self.client.get('/recent/?day=' + (date.today() - timedelta(days=2)).isoformat())
+        r = self.client.get('/worker/entries/?day=' + (date.today() - timedelta(days=2)).isoformat())
         self.assertContains(r, '<b>500</b>')
         self.assertContains(r, 'Locked')
 
     def test_recent_shows_missing_pages_weeks_and_calendar(self):
         self.daily(self.b1)
-        r = self.client.get('/recent/')
+        r = self.client.get('/worker/entries/')
         self.assertContains(r, 'Missing')            # b2 has no entry today / past days
         self.assertContains(r, 'Earlier')
-        for url in ('/recent/?week=1', '/recent/?week=9999', '/recent/?week=abc', '/recent/?view=calendar',
-                    '/recent/?view=calendar&month=2020-01', '/recent/?view=calendar&month=zzz',
-                    '/recent/?day=nonsense', '/recent/?day=2099-01-01'):
+        for url in ('/worker/entries/?week=1', '/worker/entries/?week=9999', '/worker/entries/?week=abc', '/worker/entries/?view=calendar',
+                    '/worker/entries/?view=calendar&month=2020-01', '/worker/entries/?view=calendar&month=zzz',
+                    '/worker/entries/?day=nonsense', '/worker/entries/?day=2099-01-01'):
             self.assertEqual(self.client.get(url).status_code, 200, url)
-        r = self.client.get('/recent/?view=calendar')
+        r = self.client.get('/worker/entries/?view=calendar')
         self.assertContains(r, 'days complete')
         self.assertContains(r, 'class="cal"')
         for bad in ('target', 'Lay rate', 'chart', 'cdn'):
@@ -134,7 +134,7 @@ class WorkerTests(Base):
         self.assertEqual(r.status_code, 302)
         self.b1.refresh_from_db(); self.assertEqual((self.b1.house, self.b1.house_number, self.b1.weigh_sample), ('Layer House A', 7, 15))
         self.client.force_login(self.worker)
-        r = self.client.get('/'); self.assertContains(r, 'Layer House A'); self.assertContains(r, 'weigh 15 birds')
+        r = self.client.get('/', follow=True); self.assertContains(r, 'Layer House A'); self.assertContains(r, 'weigh 15 birds')
         self.assertContains(self.client.get(f'/batch/{self.b1.pk}/weekly/'), '0</span> of 15')
         bad = self.client.post('/houses/', {}); self.assertEqual(bad.status_code, 403)
 
@@ -149,14 +149,14 @@ class WorkerTests(Base):
         self.b1.refresh_from_db(); self.assertFalse(self.b1.track_feed)
         self.at(8, 0)                                             # before any deadline, so no reminder rows
         self.client.force_login(self.worker)
-        t = self.client.get('/')
+        t = self.client.get('/', follow=True)
         self.assertEqual(t.content.decode().count('data-kind="feed"'), 1)            # only the house with feed on
         self.assertEqual(self.client.get(f'/batch/{self.b1.pk}/feed/').status_code, 403)
         self.assertEqual(self.feed(self.b1).status_code, 403)
         self.assertEqual(self.client.get(f'/batch/{self.b2.pk}/feed/').status_code, 200)
         self.b2.track_weights = False; self.b2.save()
         self.assertEqual(self.client.get(f'/batch/{self.b2.pk}/weekly/').status_code, 403)
-        self.assertNotContains(self.client.get('/'), f'/batch/{self.b2.pk}/weekly/')
+        self.assertNotContains(self.client.get('/', follow=True), f'/batch/{self.b2.pk}/weekly/')
 
     def feed(self, batch, **kw):
         data = {'date': date.today().isoformat(), 'feed_kg': '69.5'}; data.update(kw)
@@ -168,8 +168,8 @@ class WorkerTests(Base):
         rec = FeedRecord.objects.get()
         self.assertEqual(float(rec.feed_kg), 70.0)
         self.assertEqual(rec.grams_per_bird(), 117)                               # 70 kg / 600 birds
-        self.assertContains(self.client.get('/'), '70 kg')
-        self.assertContains(self.client.get('/recent/'), '117 g per bird')
+        self.assertContains(self.client.get('/', follow=True), '70 kg')
+        self.assertContains(self.client.get('/worker/entries/'), '117 g per bird')
 
     def test_feed_rules(self):
         self.assertEqual(self.feed(self.b1, feed_kg='').status_code, 400)
@@ -187,7 +187,7 @@ class WorkerTests(Base):
     def test_waiting_page_and_today_link(self):
         r = self.client.get('/waiting/')
         self.assertContains(r, 'Waiting to send'); self.assertContains(r, 'Send now')
-        self.assertContains(self.client.get('/'), 'href="/waiting/"')
+        self.assertContains(self.client.get('/', follow=True), 'href="/waiting/"')
         self.client.logout()
         self.assertEqual(self.client.get('/waiting/').status_code, 302)           # login required
         for bad in ('target', 'Lay rate', 'chart', 'cdn'):
@@ -209,11 +209,11 @@ class WorkerTests(Base):
         self.assertEqual(Note.objects.count(), 2)
 
     def test_note_shows_on_today_and_my_entries(self):
-        self.assertContains(self.client.get('/'), 'Sick birds, water, power')   # no reports yet
+        self.assertContains(self.client.get('/', follow=True), 'Sick birds, water, power')   # no reports yet
         self.note(urgent='on')
-        t = self.client.get('/')
+        t = self.client.get('/', follow=True)
         self.assertContains(t, '1 open report')
-        self.assertContains(self.client.get('/recent/'), '1 problem reported')
+        self.assertContains(self.client.get('/worker/entries/'), '1 problem reported')
         self.assertContains(self.client.get('/notes/new/'), 'See my reports')
 
     def test_notes_visibility_and_resolve(self):
@@ -232,7 +232,7 @@ class WorkerTests(Base):
         self.assertTrue(Note.objects.get().resolved)
         self.client.force_login(self.worker)
         self.assertContains(self.client.get('/notes/'), 'Resolved')
-        self.assertContains(self.client.get('/'), 'Report a problem')
+        self.assertContains(self.client.get('/', follow=True), 'Report a problem')
         self.assertContains(self.client.get('/notes/new/'), 'What is the problem?')
 
     def mktask(self, batch=None, days=0, **kw):
@@ -248,13 +248,13 @@ class WorkerTests(Base):
     def test_vaccine_status_today_card_and_mark_given(self):
         late = self.mktask(days=-3, name='Gumboro'); soon = self.mktask(days=1, name='Bronchitis'); far = self.mktask(days=60, name='Coryza')
         self.assertEqual((late.status(), soon.status(), far.status()), ('overdue', 'due', 'later'))
-        t = self.client.get('/')
+        t = self.client.get('/', follow=True)
         self.assertContains(t, '2 due now (1 late)'); self.assertNotContains(t, 'Coryza')
         self.assertContains(self.client.get('/vaccines/'), '3 days late')
         self.assertEqual(self.given(late, expiry_date=(date.today() + timedelta(days=90)).isoformat()).status_code, 200)
         self.assertEqual(self.given(late).status_code, 200)                         # retry is fine
         late.refresh_from_db(); self.assertEqual(late.status(), 'given')
-        t2 = self.client.get('/'); self.assertContains(t2, '1 due now'); self.assertNotContains(t2, '(1 late)')
+        t2 = self.client.get('/', follow=True); self.assertContains(t2, '1 due now'); self.assertNotContains(t2, '(1 late)')
 
     def test_vaccine_rules(self):
         t = self.mktask()
@@ -283,14 +283,14 @@ class WorkerTests(Base):
         self.client.post(f'/vaccines/{t.pk}/remove/'); self.assertFalse(VaccineTask.objects.filter(pk=t.pk).exists())
 
     def test_tabs_add_and_more_screens(self):
-        t = self.client.get('/')
+        t = self.client.get('/', follow=True)
         for label in ('>Today<', '>Vaccines<', '>Add<', '>Entries<', '>More<'):
             self.assertContains(t, label)
         self.assertNotContains(self.client.get(f'/batch/{self.b1.pk}/daily/'), 'class="tabs"')   # entry pages keep the Save bar clear
-        a = self.client.get('/add/')
+        a = self.client.get('/worker/add/')
         self.assertContains(a, 'Eggs'); self.assertContains(a, 'Feed'); self.assertContains(a, 'Weigh birds'); self.assertContains(a, 'Report a problem')
         self.b1.track_feed = False; self.b1.track_weights = False; self.b1.save()
-        a = self.client.get('/add/')
+        a = self.client.get('/worker/add/')
         self.assertNotContains(a, 'Kilograms of feed'); self.assertNotContains(a, 'Weekly weight check')
         m = self.client.get('/more/')
         self.assertContains(m, 'Waiting to send'); self.assertContains(m, 'Log out'); self.assertNotContains(m, 'Farm settings')
@@ -314,8 +314,8 @@ class WorkerTests(Base):
         self.assertEqual((rec.minutes, rec.hours_text), (930, '15 h 30 min'))
         from datetime import time
         self.assertEqual(light_minutes(time(18, 0), time(2, 0)), 480)                    # ran past midnight
-        self.assertContains(self.client.get('/'), '5:00 am to 8:30 pm')
-        self.assertContains(self.client.get('/recent/'), '5:00 am to 8:30 pm')
+        self.assertContains(self.client.get('/', follow=True), '5:00 am to 8:30 pm')
+        self.assertContains(self.client.get('/worker/entries/'), '5:00 am to 8:30 pm')
         self.assertEqual(self.lights(self.b1, on_time='', off_time='').status_code, 400)
         self.assertEqual(self.lights(self.b1, on_time='07:00', off_time='07:00').status_code, 400)
         self.assertEqual(self.lights(self.b1, date=(date.today() + timedelta(days=1)).isoformat()).status_code, 400)
@@ -323,7 +323,7 @@ class WorkerTests(Base):
         self.assertEqual(self.lights(self.b2).status_code, 403)                          # not assigned
         self.b1.track_lights = False; self.b1.save()
         self.assertEqual(self.lights(self.b1).status_code, 403)                          # switched off by supervisor
-        self.assertNotContains(self.client.get('/add/'), 'When the lights went on')
+        self.assertNotContains(self.client.get('/worker/add/'), 'When the lights went on')
 
     def test_lights_plan_set_by_supervisor_and_shown_to_worker(self):
         self.client.force_login(self.sup)
@@ -344,7 +344,7 @@ class WorkerTests(Base):
         self.assertEqual(r.status_code, 200)
         rec = DailyRecord.objects.get()
         self.assertEqual((rec.cracked, rec.dirty, rec.rejected, rec.bad_eggs, rec.good_eggs), (5, 2, 1, 8, 535))
-        self.assertContains(self.client.get('/recent/'), 'Good eggs')
+        self.assertContains(self.client.get('/worker/entries/'), 'Good eggs')
         self.assertContains(self.client.get(f'/batch/{self.b1.pk}/daily/'), 'Bad eggs')
         self.assertEqual(self.daily(self.b1, trays=0, loose_eggs=3, cracked=5).status_code, 400)  # more bad than collected
         self.assertEqual(DailyRecord.objects.get().cracked, 5)                                       # failed save changed nothing
@@ -365,7 +365,7 @@ class WorkerTests(Base):
         owner = User.objects.create_user('own', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
         for u in (self.sup, owner):
             self.client.force_login(u)
-            r = self.client.get('/')
+            r = self.client.get('/', follow=True)
             self.assertEqual(r.status_code, 200)
             self.assertNotContains(r, 'cdn.jsdelivr')                             # self-hosted: no external requests
             self.assertContains(r, 'Needs attention')
@@ -405,7 +405,7 @@ class WorkerTests(Base):
                                        deaths=1, entered_by=self.worker)
         owner = User.objects.create_user('own2', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
         self.client.force_login(owner)
-        r = self.client.get('/')
+        r = self.client.get('/', follow=True)
         self.assertEqual(r.status_code, 200)
         for t in ('Eggs today', 'Birds alive', 'Feed per bird', 'Eggs per day', 'Laying rate', 'Houses', 'class="kpis"', 'has-tabs wide'):
             self.assertContains(r, t)
@@ -415,7 +415,7 @@ class WorkerTests(Base):
         self.assertEqual(r.context['kpi']['deaths7'], 4)
         self.assertNotEqual(r.context['kpi']['lay_date'], date.today())          # today is half reported (1 of 2 houses): not used for the rate
         self.client.force_login(self.sup)
-        self.assertNotContains(self.client.get('/'), 'class="kpis"')            # supervisor keeps the simpler home
+        self.assertNotContains(self.client.get('/', follow=True), 'class="kpis"')            # supervisor keeps the simpler home
 
     def test_menu_present_for_every_role_and_css_turns_it_into_a_sidebar(self):
         css = open('static/css/farm.css').read()
@@ -423,7 +423,7 @@ class WorkerTests(Base):
         owner = User.objects.create_user('own3', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
         for u in (self.worker, self.sup, owner):
             self.client.force_login(u)
-            r = self.client.get('/')
+            r = self.client.get('/', follow=True)
             self.assertContains(r, 'class="tabs"'); self.assertContains(r, 'has-tabs')
 
     def test_owner_excel_export(self):
@@ -439,12 +439,12 @@ class WorkerTests(Base):
         # only the owner (and admin) may export: workers and supervisors get 403
         for u in (self.worker, self.sup):
             self.client.force_login(u)
-            self.assertEqual(self.client.get('/export/').status_code, 403)
-            self.assertEqual(self.client.get('/export/?download=1').status_code, 403)
+            self.assertEqual(self.client.get('/owner/export/').status_code, 403)
+            self.assertEqual(self.client.get('/owner/export/?download=1').status_code, 403)
         self.client.force_login(owner)
-        page = self.client.get('/export/')
+        page = self.client.get('/owner/export/')
         self.assertContains(page, 'Download Excel file'); self.assertContains(self.client.get('/more/'), 'Export to Excel')
-        r = self.client.get('/export/?download=1')
+        r = self.client.get('/owner/export/?download=1')
         self.assertEqual(r.status_code, 200)
         self.assertIn('spreadsheetml', r['Content-Type']); self.assertIn('attachment', r['Content-Disposition'])
         wb = load_workbook(BytesIO(r.content))
@@ -457,8 +457,8 @@ class WorkerTests(Base):
         problems = list(wb['Problems'].values)
         self.assertTrue(str(problems[1][4]).startswith("'="))                          # no live formulas from worker text
         # bad or huge ranges are clamped, never crash
-        self.assertEqual(self.client.get('/export/?download=1&from=junk&to=also-junk').status_code, 200)
-        self.assertEqual(self.client.get('/export/?download=1&from=1990-01-01&to=2999-01-01').status_code, 200)
+        self.assertEqual(self.client.get('/owner/export/?download=1&from=junk&to=also-junk').status_code, 200)
+        self.assertEqual(self.client.get('/owner/export/?download=1&from=1990-01-01&to=2999-01-01').status_code, 200)
 
     def at(self, h, m=0):
         from datetime import datetime, time
@@ -471,31 +471,31 @@ class WorkerTests(Base):
     def test_reminders_appear_after_deadline_and_escalate(self):
         self.client.force_login(self.worker)
         self.at(9, 0)                                                            # before every deadline
-        self.assertNotContains(self.client.get('/'), 'id="remind"')
+        self.assertNotContains(self.client.get('/', follow=True), 'id="remind"')
         self.at(10, 30)                                                          # eggs due 10:00, 30 min late
-        r = self.client.get('/')
+        r = self.client.get('/', follow=True)
         self.assertContains(r, 'id="remind"'); self.assertContains(r, 'Was due at 10:00 am')
         self.assertContains(r, 'data-rem data-kind="daily"')
         self.assertNotContains(r, 'data-rem data-kind="feed"')                   # feed is due at 12:00
         self.client.force_login(self.sup)
-        self.assertNotContains(self.client.get('/'), 'Jobs not done on time')    # supervisor hears after 2 h
+        self.assertNotContains(self.client.get('/', follow=True), 'Jobs not done on time')    # supervisor hears after 2 h
         self.at(12, 30)                                                          # eggs 2 h 30 min late
-        r = self.client.get('/')
+        r = self.client.get('/', follow=True)
         self.assertContains(r, 'Jobs not done on time'); self.assertContains(r, '2 h 30 min late')
         owner = User.objects.create_user('own5', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
         self.client.force_login(owner)
-        self.assertNotContains(self.client.get('/'), 'Jobs not done on time')    # owner hears after 5 h
+        self.assertNotContains(self.client.get('/', follow=True), 'Jobs not done on time')    # owner hears after 5 h
         self.at(15, 30)
-        self.assertContains(self.client.get('/'), 'Jobs not done on time')
+        self.assertContains(self.client.get('/', follow=True), 'Jobs not done on time')
 
     def test_reminder_clears_when_the_job_is_recorded(self):
         self.at(14, 0)
         self.client.force_login(self.worker)
-        self.assertContains(self.client.get('/'), 'data-rem data-kind="daily"')
+        self.assertContains(self.client.get('/', follow=True), 'data-rem data-kind="daily"')
         self.daily(self.b1)
-        self.assertNotContains(self.client.get('/'), 'data-rem data-kind="daily"')
+        self.assertNotContains(self.client.get('/', follow=True), 'data-rem data-kind="daily"')
         self.b1.track_feed = False; self.b1.save()                               # a task the supervisor switched off is never chased
-        self.assertNotContains(self.client.get('/'), 'data-rem data-kind="feed"')
+        self.assertNotContains(self.client.get('/', follow=True), 'data-rem data-kind="feed"')
 
     def test_reminder_query_count_does_not_grow_with_houses(self):
         from reminders.services import overdue_jobs
@@ -516,8 +516,8 @@ class WorkerTests(Base):
         self.assertEqual(r.status_code, 200)
         rec = WeeklyRecord.objects.get()
         self.assertEqual((rec.avg_body_weight_g, rec.birds_weighed), (1943, 7))
-        self.assertContains(self.client.get('/recent/'), '1,943 g average of 7 birds')
-        self.assertContains(self.client.get('/'), 'g average')
+        self.assertContains(self.client.get('/worker/entries/'), '1,943 g average of 7 birds')
+        self.assertContains(self.client.get('/', follow=True), 'g average')
 
     def test_deaths_blank_saves_as_zero_and_reduces_live_birds(self):
         self.daily(self.b1)  # no deaths field sent
@@ -533,14 +533,14 @@ class WorkerTests(Base):
     def test_today_uses_house_label_and_weekly_button(self):
         self.b1.house = 'House 1'
         self.b1.save()
-        r = self.client.get('/')
+        r = self.client.get('/', follow=True)
         self.assertContains(r, 'House 1')
         self.assertContains(r, 'Bovans Brown')
         self.assertContains(r, 'Weigh birds')
         self.assertContains(r, 'Eggs')
 
     def test_no_jargon_on_worker_pages(self):
-        for url in ('/', f'/batch/{self.b1.pk}/daily/', f'/batch/{self.b1.pk}/weekly/', '/recent/'):
+        for url in ('/', f'/batch/{self.b1.pk}/daily/', f'/batch/{self.b1.pk}/weekly/', '/worker/entries/'):
             html = self.client.get(url).content.decode()
             for word in ('target', 'Lay rate', '%', 'chart', 'cdn'):
                 self.assertNotIn(word, html.replace('width:100%', ''), (url, word))
@@ -552,7 +552,7 @@ class SupervisorTests(Base):
         self.client.login(username='s', password='pw')
 
     def test_sees_all_batches_with_targets_and_charts(self):
-        r = self.client.get('/')
+        r = self.client.get('/', follow=True)
         self.assertContains(r, 'B1')
         self.assertContains(r, 'B2')
         self.assertContains(self.client.get(reverse('batch', args=[self.b2.pk])), 'target')

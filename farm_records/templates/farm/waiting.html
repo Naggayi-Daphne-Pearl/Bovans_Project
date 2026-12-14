@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Waiting to send{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Today</a>
+<a class="back" href="{{ home_url }}">← Today</a>
 <h1 class="s">Waiting to send</h1>
 <p class="sub">Entries saved on this phone that have not reached the farm server yet</p>
 <div class="stack" id="waitpage">

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Problems{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Today</a>
+<a class="back" href="{{ home_url }}">← Today</a>
 <h1 class="s">{% if manager %}Problems reported{% else %}My reports{% endif %}</h1>
 <p class="sub">{% if manager %}What workers have told you{% else %}Problems and notes you sent{% endif %}</p>
 <div class="stack">

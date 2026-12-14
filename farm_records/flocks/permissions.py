@@ -29,3 +29,15 @@ def batches_for(user):
 
 def can_access_batch(user, batch):
     return batches_for(user).filter(pk=batch.pk).exists()
+
+
+def home_key(user):
+    """Which home a person belongs to: worker, supervisor or owner (admins use the owner home)."""
+    r = role(user)
+    return OWNER if r in (OWNER, ADMIN) else r
+
+
+def home_url(user):
+    """Each role has its own address: /worker/, /supervisor/ and /owner/."""
+    from django.urls import reverse
+    return reverse(f'{home_key(user)}_home')

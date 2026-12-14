@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}{{ batch.short_name }}{% endblock %}{% block bodyclass %} class="has-tabs wide"{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Today</a>
+<a class="back" href="{{ home_url }}">← Today</a>
 <h1 class="s">{{ batch.short_name }}</h1>
 <p class="sub">{{ batch.breed_label }} · week {{ s.age_week }} ({{ s.age_days }} days){% if s.phase %} · {{ s.phase }} feed{% endif %}</p>
 <div class="stack">

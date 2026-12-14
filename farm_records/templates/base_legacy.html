@@ -6,7 +6,7 @@
 <style>.btn{padding:.8rem 1rem;font-size:1.05rem}.form-control{font-size:1.3rem;padding:.7rem}</style>
 </head><body class="bg-light">
 <nav class="navbar navbar-dark bg-success mb-3"><div class="container">
-  <a class="navbar-brand" href="{% url 'today' %}">Farm Records</a>
+  <a class="navbar-brand" href="{{ home_url }}">Farm Records</a>
   {% if user.is_authenticated %}<a class="btn btn-sm btn-outline-light ms-auto me-2" href="{% url 'notes' %}">Problems</a><a class="btn btn-sm btn-outline-light me-2" href="{% url 'vaccines' %}">Vaccines</a><a class="btn btn-sm btn-outline-light me-2" href="{% url 'team' %}">Team</a><a class="btn btn-sm btn-outline-light me-2" href="{% url 'houses' %}">Houses</a><form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
   <button class="btn btn-sm btn-outline-light">Log out</button></form>{% endif %}
 </div></nav>

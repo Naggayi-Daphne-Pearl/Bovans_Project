@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}{{ batch.label }}: weigh birds{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
-<a class="back" href="{% url 'today' %}">← Today</a>
+<a class="back" href="{{ home_url }}">← Today</a>
 <h1 class="s">{{ batch.short_name }}</h1>
 <p class="sub">Weekly weight check · week of {{ week_start|date:"j F" }}</p>
 <form method="post" data-queue-form data-type="weekly" data-sample="{{ sample }}" data-existing="{{ existing.avg_body_weight_g|default_if_none:'' }}" data-batch="{{ batch.pk }}" data-date="{{ week_start|date:'Y-m-d' }}" data-label="{{ batch.label }}" data-house="{{ batch.short_name }}" novalidate class="stack">{% csrf_token %}
@@ -25,5 +25,5 @@
 </form>
 <div id="saved" class="saved hide" role="status" aria-live="polite"><div class="ic"></div><h2></h2><p class="sub"></p>
   <div class="sumcard"><div class="sh"></div><div class="rows"></div></div><div class="notebox hide"></div>
-  <a class="btnp" href="{% url 'today' %}">Back to Today</a></div>
+  <a class="btnp" href="{{ home_url }}">Back to Today</a></div>
 {% endblock %}

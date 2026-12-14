@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from flocks.models import Batch
 from django.db.models import Sum
 
-from flocks.permissions import OWNER, batches_for, can_access_batch, is_worker, role
+from flocks.permissions import OWNER, batches_for, can_access_batch, home_key, home_url, is_worker, role
 from flocks.services import monday, snapshot
 
 from . import history
@@ -35,6 +35,20 @@ def _batch_or_403(request, pk):
 def weekly_due(today_=None):
     from django.conf import settings
     return (today_ or date.today()).weekday() >= settings.WEEKLY_DUE_WEEKDAY
+
+
+@login_required
+def home(request):
+    """The bare address: send the person to their own home."""
+    return redirect(home_url(request.user))
+
+
+@login_required
+def role_home(request, which):
+    """/worker/, /supervisor/ and /owner/. Opening someone else's home sends you to your own."""
+    if home_key(request.user) != which:
+        return redirect(home_url(request.user))
+    return today(request)
 
 
 @login_required
@@ -226,7 +240,7 @@ def daily_entry(request, pk):
                 if _wants_json(request):
                     return JsonResponse({'ok': True, 'message': msg})
                 messages.success(request, msg)
-                return redirect('today')
+                return redirect(home_url(request.user))
         if _wants_json(request):
             return JsonResponse({'ok': False, 'error': ' '.join(e for es in form.errors.values() for e in es)}, status=400)
     return render(request, 'farm/daily_entry.html', {
@@ -266,7 +280,7 @@ def weekly_entry(request, pk):
                 if _wants_json(request):
                     return JsonResponse({'ok': True, 'message': msg})
                 messages.success(request, msg)
-                return redirect('today')
+                return redirect(home_url(request.user))
         if _wants_json(request):
             return JsonResponse({'ok': False, 'error': ' '.join(e for es in form.errors.values() for e in es)}, status=400)
     last_w = batch.weekly_records.filter(week_start__lt=monday(date.today())).first()
@@ -287,6 +301,8 @@ def _int(raw, default=0):
 @login_required
 def recent(request):
     """My entries: a week per page (list) or a month calendar, showing what is filled and what is missing."""
+    if not is_worker(request.user):
+        return redirect(home_url(request.user))
     today_ = date.today()
     user, worker = request.user, is_worker(request.user)
     batches = list(batches_for(user))
@@ -487,7 +503,7 @@ def feed_entry(request, pk):
                 if _wants_json(request):
                     return JsonResponse({'ok': True, 'message': msg})
                 messages.success(request, msg)
-                return redirect('today')
+                return redirect(home_url(request.user))
         if _wants_json(request):
             return JsonResponse({'ok': False, 'error': ' '.join(e for es in form.errors.values() for e in es)}, status=400)
     last = prior or batch.feed_records.first()
@@ -552,6 +568,8 @@ def note_resolve(request, pk):
 @login_required
 def add_actions(request):
     """The big "+" screen: everything a worker can record, in one place."""
+    if not is_worker(request.user):
+        return redirect(home_url(request.user))
     from .vaccine_views import tasks_for
     batches = list(batches_for(request.user))
     return render(request, 'farm/add.html', {
@@ -600,7 +618,7 @@ def lights_entry(request, pk):
                 if _wants_json(request):
                     return JsonResponse({'ok': True, 'message': msg})
                 messages.success(request, msg)
-                return redirect('today')
+                return redirect(home_url(request.user))
         if _wants_json(request):
             return JsonResponse({'ok': False, 'error': ' '.join(e for es in form.errors.values() for e in es)}, status=400)
     last = prior or batch.light_records.first()

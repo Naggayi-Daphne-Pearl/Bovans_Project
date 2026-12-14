@@ -3,8 +3,11 @@ from django.urls import path
 from . import export, vaccine_views, views
 
 urlpatterns = [
-    path('', views.today, name='today'),
-    path('recent/', views.recent, name='recent'),
+    path('', views.home, name='home'),                                   # sends each person to their own home
+    path('worker/', views.role_home, {'which': 'worker'}, name='worker_home'),
+    path('supervisor/', views.role_home, {'which': 'supervisor'}, name='supervisor_home'),
+    path('owner/', views.role_home, {'which': 'owner'}, name='owner_home'),
+    path('worker/entries/', views.recent, name='recent'),
     path('waiting/', views.waiting, name='waiting'),
     path('notes/', views.notes, name='notes'),
     path('notes/new/', views.note_new, name='note_new'),
@@ -13,9 +16,9 @@ urlpatterns = [
     path('vaccines/plan/', vaccine_views.vaccine_plan, name='vaccine_plan'),
     path('vaccines/<int:pk>/given/', vaccine_views.vaccine_given, name='vaccine_given'),
     path('vaccines/<int:pk>/remove/', vaccine_views.vaccine_remove, name='vaccine_remove'),
-    path('add/', views.add_actions, name='add'),
+    path('worker/add/', views.add_actions, name='add'),
     path('more/', views.more, name='more'),
-    path('export/', export.export_page, name='export'),
+    path('owner/export/', export.export_page, name='export'),
     path('houses/', views.houses, name='houses'),
     path('sw.js', views.service_worker, name='sw'),
     path('batch/<int:pk>/', views.batch_detail, name='batch'),
