@@ -134,6 +134,30 @@ class TeamTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get('/owner/').status_code, 302)                          # login still required
 
+    def test_deploy_commands_and_health_check(self):
+        from io import StringIO
+
+        from django.core.management import CommandError, call_command
+
+        from flocks.models import Batch
+        self.assertEqual(self.client.get('/healthz/').content, b'ok')                            # no login needed, for Railway
+        Batch.objects.all().delete()
+        call_command('seed_houses', arrival='2026-04-08', count=3, stdout=StringIO())
+        self.assertEqual(Batch.objects.count(), 3)
+        call_command('seed_houses', arrival='2026-04-08', count=3, stdout=StringIO())            # safe to repeat
+        self.assertEqual(Batch.objects.count(), 3)
+        with self.assertRaises(CommandError):
+            call_command('seed_houses', arrival='not-a-date', stdout=StringIO())
+        call_command('create_owner', stdout=StringIO())                                          # no phone given: does nothing
+        self.assertFalse(User.objects.filter(groups__name='Owner').exists())
+        call_command('create_owner', phone='0772 123 456', pin='4321', name='Edgar', stdout=StringIO())
+        o = User.objects.get(username='256772123456')
+        self.assertTrue(o.groups.filter(name='Owner').exists()); self.assertTrue(o.check_password('4321'))
+        call_command('create_owner', phone='0772999999', pin='1111', stdout=StringIO())          # an owner exists: skipped
+        self.assertFalse(User.objects.filter(username='256772999999').exists())
+        with self.assertRaises(CommandError):
+            o.groups.clear(); call_command('create_owner', phone='0772000000', pin='12', stdout=StringIO())
+
     def test_validation(self):
         for bad in ({'first_name': '', 'phone': '0772123456', 'pin': '1234'}, {'first_name': 'A', 'phone': 'abc', 'pin': '1234'},
                     {'first_name': 'A', 'phone': '0772123456', 'pin': '12'}, {'first_name': 'A', 'phone': '0772123456', 'pin': ''}):

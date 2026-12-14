@@ -27,7 +27,22 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-local-developm
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'  # set DJANGO_DEBUG=0 in production
 
-ALLOWED_HOSTS = []
+if not DEBUG and SECRET_KEY.startswith('django-insecure'):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('Set DJANGO_SECRET_KEY (a long random value) when DJANGO_DEBUG=0.')
+
+# Hosts: DJANGO_ALLOWED_HOSTS (comma separated) plus the domain Railway gives the service.
+_railway = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
+if _railway:
+    ALLOWED_HOSTS.append(_railway)
+    CSRF_TRUSTED_ORIGINS = [f'https://{_railway}']
+if not DEBUG:
+    ALLOWED_HOSTS.append('healthcheck.railway.app')
+    # Railway ends HTTPS at its proxy and forwards plain HTTP: trust its header, keep cookies HTTPS-only.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -88,6 +103,17 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+# Production: Railway's Postgres plugin provides DATABASE_URL (postgresql://user:pass@host:port/name).
+_db = os.environ.get('DATABASE_URL')
+if _db:
+    from urllib.parse import unquote, urlparse
+    _u = urlparse(_db)
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.postgresql', 'NAME': _u.path.lstrip('/'), 'USER': unquote(_u.username or ''),
+        'PASSWORD': unquote(_u.password or ''), 'HOST': _u.hostname, 'PORT': _u.port or 5432, 'CONN_MAX_AGE': 60,
+    }
+    # The login lockout counts failures in the cache. A database cache is shared by every gunicorn worker.
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'django_cache'}}
 
 
 # Password validation
@@ -154,3 +180,16 @@ WEEKLY_SAMPLE_SIZE = 10  # birds weighed each week; confirm with the farm
 # Deadlines are in reminders/services.py (DEFAULT_TIMES); override with REMINDER_TIMES = {'daily': time(9, 0), ...}.
 REMINDER_SUPERVISOR_AFTER_MIN = 120
 REMINDER_OWNER_AFTER_MIN = 300
+
+# Compressed static files, without hashed names: the service worker and manifest refer to fixed paths.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
+
+# Errors go to the console so they appear in Railway's logs.
+LOGGING = {
+    'version': 1, 'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'django.request': {'handlers': ['console'], 'level': 'ERROR'}, 'django.security': {'handlers': ['console'], 'level': 'WARNING'}},
+}

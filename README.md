@@ -20,7 +20,7 @@ python manage.py runserver
 python manage.py test
 ```
 
-## Settings for production
-`DJANGO_SECRET_KEY` (required) and `DJANGO_DEBUG=0`. Not yet done: Postgres settings, a shared cache for the login lockout, and the Railway deployment.
+## Deploying
+See [RUNBOOK.md](RUNBOOK.md) for Railway. Production needs `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0` and `DATABASE_URL`.
 
 The breed guide PDFs are not in this repository.
