@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}Add{% endblock %}{% block content %}
+<h1 class="s">What do you want to record?</h1><p class="sub">Tap what you did. If you have more than one house, tap the house.</p>
+<div class="stack">
+  <section class="card act"><div class="act-h"><span class="act-i">1</span><div><h2>Eggs</h2><span class="dd">Trays, loose eggs, egg weight, birds died</span></div></div>
+    <div class="hbtns">{% for b in batches %}<a class="btnp" href="{% url 'daily' b.pk %}">{{ b.short_name }}</a>{% empty %}<p class="dd">No house assigned yet.</p>{% endfor %}</div></section>
+  {% if feed_batches %}<section class="card act"><div class="act-h"><span class="act-i">2</span><div><h2>Feed</h2><span class="dd">Kilograms of feed given</span></div></div>
+    <div class="hbtns">{% for b in feed_batches %}<a class="btnp" href="{% url 'feed' b.pk %}">{{ b.short_name }}</a>{% endfor %}</div></section>{% endif %}
+  {% if weigh_batches %}<section class="card act"><div class="act-h"><span class="act-i">3</span><div><h2>Weigh birds</h2><span class="dd">Weekly weight check</span></div></div>
+    <div class="hbtns">{% for b in weigh_batches %}<a class="btnp" href="{% url 'weekly' b.pk %}">{{ b.short_name }}</a>{% endfor %}</div></section>{% endif %}
+  {% if light_batches %}<section class="card act"><div class="act-h"><span class="act-i">4</span><div><h2>Lights</h2><span class="dd">When the lights went on and off</span></div></div>
+    <div class="hbtns">{% for b in light_batches %}<a class="btnp" href="{% url 'lights' b.pk %}">{{ b.short_name }}</a>{% endfor %}</div></section>{% endif %}
+  {% if vac_open %}<section class="card act"><div class="act-h"><span class="act-i">5</span><div><h2>Vaccine or treatment given</h2><span class="dd">{{ vac_open }} to do</span></div></div>
+    <div class="hbtns"><a class="btnp" href="{% url 'vaccines' %}">Open vaccinations</a></div></section>{% endif %}
+  <section class="card act"><div class="act-h"><span class="act-i bad">!</span><div><h2>Something is wrong</h2><span class="dd">Sick birds, water, power, thieves</span></div></div>
+    <div class="hbtns"><a class="btnp warn" href="{% url 'note_new' %}">Report a problem</a></div></section>
+</div>
+{% endblock %}

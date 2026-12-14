@@ -1,0 +1,16 @@
+<nav class="tabs" aria-label="Main">
+  <div class="tabs-in">
+  {% if nav_worker %}
+  <a class="tab{% if nav_active == 'today' %} on{% endif %}" href="{% url 'today' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></a>
+  <a class="tab{% if nav_active == 'vaccines' %} on{% endif %}" href="{% url 'vaccines' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6zm-1 12-3-3 1.4-1.4 1.6 1.6 3.6-3.6L16 10z"/></svg><span>Vaccines</span></a>
+  <a class="tab add{% if nav_active == 'add' %} on{% endif %}" href="{% url 'add' %}"><i aria-hidden="true">+</i><span>Add</span></a>
+  <a class="tab{% if nav_active == 'entries' %} on{% endif %}" href="{% url 'recent' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 5v2h8V8zm0 4v2h8v-2zm0 4v2h5v-2z"/></svg><span>Entries</span></a>
+  {% else %}
+  <a class="tab{% if nav_active == 'today' %} on{% endif %}" href="{% url 'today' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></a>
+  <a class="tab{% if nav_active == 'vaccines' %} on{% endif %}" href="{% url 'vaccines' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6zm-1 12-3-3 1.4-1.4 1.6 1.6 3.6-3.6L16 10z"/></svg><span>Vaccines</span></a>
+  <a class="tab{% if nav_active == 'notes' %} on{% endif %}" href="{% url 'notes' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22zm1 15h-2v-2h2zm0-4h-2V9h2z"/></svg><span>Problems</span></a>
+  <a class="tab{% if nav_active == 'team' %} on{% endif %}" href="{% url 'team' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 13c-3 0-7 1.5-7 4.5V20h14v-2.5C16 14.500 12 13 9 13zm8 .2c2.500.3 5 1.500 5 3.800V20h-4v-2.500c0-1.600-.4-3-1-4.300z"/></svg><span>Team</span></a>
+  {% endif %}
+  <a class="tab{% if nav_active == 'more' %} on{% endif %}" href="{% url 'more' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span><b class="dotbadge hide" data-qdot></b></a>
+  </div>
+</nav>

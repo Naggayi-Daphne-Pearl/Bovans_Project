@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}Team{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Back</a>
+<h1 class="s">Team</h1><p class="sub">Who works in which house</p>
+<div class="stack">
+  {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}
+  <a class="btnp" href="{% url 'team_new' %}">Add a worker</a>
+  {% if uncovered %}<div class="warnbox"><b>No worker yet:</b> {% for b in uncovered %}{{ b.short_name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Nobody can record eggs there until you assign someone.</div>{% endif %}
+  {% for r in rows %}
+  <section class="card tm{% if not r.u.is_active %} off{% endif %}">
+    <div class="dhead"><div><h2>{{ r.u.first_name|default:"Name not set" }}</h2><span class="dd">{{ r.phone }}{% if r.u.last_login %} · last in {{ r.u.last_login|date:"j M" }}{% else %} · never logged in{% endif %}</span></div>
+      {% if r.u.is_active %}<span class="pill done">Active</span>{% else %}<span class="pill">Switched off</span>{% endif %}</div>
+    <div class="chips2">{% for b in r.houses %}<span class="chip">{{ b.short_name }}</span>{% empty %}<span class="dd">No houses yet</span>{% endfor %}</div>
+    <a class="mini" href="{% url 'team_edit' r.u.pk %}">Change</a>
+  </section>
+  {% empty %}<p class="sub">No workers yet. Tap Add a worker.</p>{% endfor %}
+</div>
+{% endblock %}

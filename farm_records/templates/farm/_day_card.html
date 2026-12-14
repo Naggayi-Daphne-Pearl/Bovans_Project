@@ -1,0 +1,34 @@
+<section class="card day {{ d.state }}" data-date="{{ d.date|date:'Y-m-d' }}" aria-label="{{ d.label }}">
+  <div class="dhead"><div><h2>{{ d.label }}</h2><span class="dd">{{ d.date|date:"j F" }}</span></div>
+    {% if d.text %}<span class="pill {{ d.state }}">{{ d.text }}</span>{% endif %}</div>
+  {% for r in d.rows %}
+  <details class="hd" data-batch="{{ r.batch.pk }}"{% if not r.rec and r.can_enter %} open{% endif %}>
+    <summary><span class="hn">{{ r.batch.short_name }}</span>
+      <span class="chips3">
+        <i class="c {% if r.rec %}ok{% else %}no{% endif %}" data-k="daily">Eggs</i>
+        {% if r.batch.track_feed or r.feed %}<i class="c {% if r.feed %}ok{% else %}no{% endif %}" data-k="feed">Feed</i>{% endif %}
+        {% if r.batch.track_lights or r.light %}<i class="c {% if r.light %}ok{% else %}no{% endif %}" data-k="lights">Lights</i>{% endif %}
+      </span></summary>
+    <div class="dl">
+      {% if r.rec %}
+      <div><span>Eggs</span><b>{{ r.rec.eggs_collected }}</b><small>{{ r.trays }} trays + {{ r.loose }} loose</small></div>
+      {% if r.rec.bad_eggs %}<div><span>Good eggs</span><b>{{ r.rec.good_eggs }}</b><small>{% if r.rec.cracked %}{{ r.rec.cracked }} cracked{% endif %}{% if r.rec.dirty %}{% if r.rec.cracked %}, {% endif %}{{ r.rec.dirty }} dirty{% endif %}{% if r.rec.rejected %}{% if r.rec.cracked or r.rec.dirty %}, {% endif %}{{ r.rec.rejected }} odd{% endif %}</small></div>{% endif %}
+      <div><span>Egg weight</span><b>{{ r.rec.avg_egg_weight_g }} g</b></div>
+      <div><span>Birds died</span><b>{{ r.rec.deaths }}</b></div>
+      {% else %}<div class="miss"><span>Eggs</span><b>Not entered</b></div>{% endif %}
+      {% if r.feed %}<div><span>Feed</span><b>{{ r.feed.feed_kg|floatformat:"-1" }} kg</b>{% if r.feed.grams_per_bird %}<small>{{ r.feed.grams_per_bird }} g per bird</small>{% endif %}</div>
+      {% elif r.batch.track_feed %}<div class="miss"><span>Feed</span><b>Not entered</b></div>{% endif %}
+      {% if r.light %}<div><span>Lights</span><b>{{ r.light.on_time|time:"g:i A"|lower }} to {{ r.light.off_time|time:"g:i A"|lower }}</b><small>{{ r.light.hours_text }}</small></div>
+      {% elif r.batch.track_lights %}<div class="miss"><span>Lights</span><b>Not entered</b></div>{% endif %}
+      <div class="dacts">
+        {% if r.can_change %}<a class="mini" href="{% url 'daily' r.batch.pk %}">Change eggs</a>
+        {% elif r.can_enter %}<a class="mini go" href="{% url 'daily' r.batch.pk %}{% if r.yesterday %}?day=yesterday{% endif %}">Enter eggs</a>{% endif %}
+        {% if not r.feed and r.can_feed %}<a class="mini go" href="{% url 'feed' r.batch.pk %}{% if r.yesterday %}?day=yesterday{% endif %}">Enter feed</a>{% endif %}
+        {% if not r.light and r.can_light %}<a class="mini go" href="{% url 'lights' r.batch.pk %}{% if r.yesterday %}?day=yesterday{% endif %}">Enter lights</a>{% endif %}
+        {% if not r.can_change and not r.can_enter and not r.rec %}<span class="lockt">Locked. Ask your supervisor to add this day.</span>{% elif not r.can_change and r.rec %}<span class="lockt">Locked</span>{% endif %}
+      </div>
+    </div>
+  </details>
+  {% endfor %}
+  {% if d.notes %}<a class="dprob" href="{% url 'notes' %}">{{ d.notes|length }} problem{{ d.notes|length|pluralize }} reported</a>{% endif %}
+</section>

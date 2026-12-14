@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block title %}Houses{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Back</a>
+<h1 class="s">Houses</h1><p class="sub">You decide what workers see and record for each house</p>
+<p><a class="mini" href="{% url 'team' %}">Who works in which house →</a></p>
+<form method="post" class="stack">{% csrf_token %}
+  {% for it in items %}{% with f=it.form %}
+  <section class="card"><h2>{{ it.batch.name }}</h2>
+    <h3 class="grp">What workers see</h3>
+    {% include 'farm/_field.html' with f=f.house %}{% include 'farm/_field.html' with f=f.house_number %}
+    <h3 class="grp">What workers record</h3>
+    <p class="hint">Eggs and problems are always on. Turn a task off if this house does not use it.</p>
+    {% include 'farm/_field.html' with f=f.track_feed %}{% include 'farm/_field.html' with f=f.track_weights %}{% include 'farm/_field.html' with f=f.track_vaccines %}{% include 'farm/_field.html' with f=f.track_lights %}{% include 'farm/_field.html' with f=f.track_egg_grades %}{% include 'farm/_field.html' with f=f.weigh_sample %}
+    <h3 class="grp">Light plan</h3><p class="hint">Workers see this as the plan and can tap "Lights ran as planned". Leave empty if there is no fixed plan.</p>
+    {% include 'farm/_field.html' with f=f.lights_on_plan %}{% include 'farm/_field.html' with f=f.lights_off_plan %}
+    <h3 class="grp">Flock details</h3>
+    {% include 'farm/_field.html' with f=f.placed_count %}{% include 'farm/_field.html' with f=f.hatch_date %}{% include 'farm/_field.html' with f=f.transfer_date %}{% include 'farm/_field.html' with f=f.depletion_date %}{% include 'farm/_field.html' with f=f.origin %}
+    {% for e in f.non_field_errors %}<small class="bad">{{ e }}</small>{% endfor %}
+  </section>{% endwith %}
+  {% empty %}<p class="sub">No houses yet.</p>{% endfor %}
+  {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}
+  <div class="cta"><button class="btnd" type="submit">Save houses</button></div>
+</form>
+{% endblock %}

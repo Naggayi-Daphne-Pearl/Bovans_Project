@@ -1,0 +1,5 @@
+<div class="line"><div class="lab"><label for="{{ id }}">{{ label }}</label><span>{{ hint }}</span></div>
+<div class="step"><button type="button" class="sb" data-step="{{ id }}" data-delta="-{{ delta }}" aria-label="Less {{ label }}">−</button>
+<input id="{{ id }}" name="{{ name }}" type="number" inputmode="{{ mode }}" step="{{ delta }}" min="{{ min }}" max="{{ max }}" placeholder="{{ ph }}" value="{{ value|default_if_none:'' }}" data-dec="{{ dec }}" data-start="{{ start|default_if_none:'' }}">
+<button type="button" class="sb plus" data-step="{{ id }}" data-delta="{{ delta }}" aria-label="More {{ label }}">+</button></div>
+{% if extra %}{{ extra }}{% endif %}</div>

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% block title %}My entries{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">My entries</h1><p class="sub">What you have filled in, day by day</p>
+<div class="switch" role="tablist"><a class="{% if view == 'list' %}on{% endif %}" href="{% url 'recent' %}">Week list</a><a class="{% if view == 'calendar' %}on{% endif %}" href="?view=calendar">Calendar</a></div>
+<div class="stack">
+{% if picked %}<div class="pickwrap">{% with d=picked %}{% include 'farm/_day_card.html' %}{% endwith %}</div>{% endif %}
+
+{% if view == 'list' %}
+  <div class="pager">
+    {% if older is not None %}<a class="mini" href="?week={{ older }}">← Earlier</a>{% else %}<span class="mini off">← Earlier</span>{% endif %}
+    <span class="plab">{% if week == 0 %}This week{% else %}{{ week_start|date:"j M" }} – {{ week_end|date:"j M" }}{% endif %}</span>
+    {% if newer is not None %}<a class="mini" href="?week={{ newer }}">Later →</a>{% else %}<span class="mini off">Later →</span>{% endif %}
+  </div>
+  {% if weekly %}
+  <section class="card"><div class="dhead"><div><h2>Weekly weight check</h2><span class="dd">Week of {{ week_start|date:"j F" }}</span></div></div>
+    {% for w in weekly %}
+    <div class="drow {% if w.rec %}done{% else %}missing{% endif %}"><div class="dr-main"><b>{{ w.batch.short_name }}</b>
+      <span class="vals">{% if w.rec %}{{ w.rec.avg_body_weight_g|floatformat:"0g" }} g average{% if w.rec.birds_weighed %} of {{ w.rec.birds_weighed }} birds{% endif %}{% else %}Not weighed{% endif %}</span></div>
+      <div class="dr-act">{% if w.rec %}<span class="tag ok">Done</span>{% else %}<span class="tag bad">Missing</span>{% endif %}
+        {% if w.can_change %}<a class="mini" href="{% url 'weekly' w.batch.pk %}">Change</a>{% elif w.can_enter %}<a class="mini" href="{% url 'weekly' w.batch.pk %}">Weigh birds</a>{% else %}<span class="lockt">Locked</span>{% endif %}</div></div>
+    {% endfor %}
+  </section>{% endif %}
+  {% for d in days %}{% include 'farm/_day_card.html' %}{% empty %}<p class="sub">No days to show yet.</p>{% endfor %}
+{% else %}
+  {% include 'farm/_calendar.html' %}
+{% endif %}
+
+{% if weights %}
+<section class="card"><h2>Bird weights you entered</h2>
+  {% for h in weights %}<div class="wh"><b>{{ h.batch.short_name }}</b>
+    {% for r in h.rows %}<div class="wrow"><span>{{ r.week_start|date:"j M" }}</span><b>{{ r.avg_body_weight_g|floatformat:"0g" }} g</b></div>{% endfor %}</div>{% endfor %}
+</section>{% endif %}
+</div>
+<p class="note">Past days are locked. Ask your supervisor to fix mistakes.</p>
+{% endblock %}

@@ -1,0 +1,17 @@
+<div class="calnav">
+  {% if prev %}<a class="mini" href="?view=calendar&month={{ prev }}" aria-label="Earlier month">← Earlier</a>{% else %}<span class="mini off">← Earlier</span>{% endif %}
+  <h2>{{ month_name }}</h2>
+  {% if next %}<a class="mini" href="?view=calendar&month={{ next }}" aria-label="Later month">Later →</a>{% else %}<span class="mini off">Later →</span>{% endif %}
+</div>
+<p class="sub calsum">{{ done_days }} of {{ counted_days }} days complete{% if missed_days %}, <b class="bad">{{ missed_days }} day{{ missed_days|pluralize }} missing</b>{% endif %}</p>
+<div class="cal">
+  {% for h in "MTWTFSS" %}<span class="wd">{{ h }}</span>{% endfor %}
+  {% for wk in weeks %}{% for c in wk %}
+    {% if c.in_month and c.state != 'future' and c.state != 'na' %}
+    <a class="cell {{ c.state }}{% if c.is_today %} today{% endif %}{% if c.selected %} sel{% endif %}" data-date="{{ c.date|date:'Y-m-d' }}"
+       href="?view=calendar&month={{ month_key }}&day={{ c.date|date:'Y-m-d' }}" aria-label="{{ c.date|date:'l j F' }}: {{ c.day.text|default:'in progress' }}"><span class="n">{{ c.date.day }}</span><i class="dot {{ c.state }}"></i></a>
+    {% elif c.in_month %}<span class="cell off" data-date="{{ c.date|date:'Y-m-d' }}"><span class="n">{{ c.date.day }}</span></span>
+    {% else %}<span class="cell blank"></span>{% endif %}
+  {% endfor %}{% endfor %}
+</div>
+<ul class="legend"><li><i class="dot done"></i>All done</li><li><i class="dot partial"></i>Some missing</li><li><i class="dot missing"></i>Missing</li><li><i class="dot notyet"></i>Today, not yet</li></ul>

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Waiting to send{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">Waiting to send</h1>
+<p class="sub">Entries saved on this phone that have not reached the farm server yet</p>
+<div class="stack" id="waitpage">
+  <section class="card saved wstate" aria-live="polite"><div class="ic ok" id="wic"></div><h2 id="whead">Everything is sent</h2><p class="sub" id="wsub">Nothing is waiting on this phone.</p>
+    <button class="btnp" type="button" id="sendnow" disabled>Send now</button>
+    <p class="wmsg hide" id="wmsg" role="status"></p></section>
+  <div id="waitlist" class="stack"></div>
+  <p class="note">Entries send by themselves when the signal comes back. Keep this phone and this browser until the list is empty. Do not clear the browser data.</p>
+</div>
+{% endblock %}

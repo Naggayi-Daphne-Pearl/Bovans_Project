@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block title %}{{ batch.label }}: weigh birds{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">{{ batch.short_name }}</h1>
+<p class="sub">Weekly weight check · week of {{ week_start|date:"j F" }}</p>
+<form method="post" data-queue-form data-type="weekly" data-sample="{{ sample }}" data-existing="{{ existing.avg_body_weight_g|default_if_none:'' }}" data-batch="{{ batch.pk }}" data-date="{{ week_start|date:'Y-m-d' }}" data-label="{{ batch.label }}" data-house="{{ batch.short_name }}" novalidate class="stack">{% csrf_token %}
+  <input type="hidden" name="week_start" value="{{ week_start|date:'Y-m-d' }}">
+  <input type="hidden" name="birds_weighed" id="birds_weighed" value="">
+  {% if existing %}<div class="msg">Already entered this week: {{ existing.avg_body_weight_g|floatformat:"0g" }} g. Change it below, or weigh again.</div>{% endif %}
+  <section class="card how"><b>How to do it</b>
+    <ol><li>Pick {{ sample }} birds from {{ batch.short_name }}.</li><li>Weigh one bird, type its weight, tap Add bird.</li><li>Do the next bird. When done, tap Save. We work out the average.</li></ol></section>
+  <section class="card" id="weigher">
+    <label for="bird" class="wl">Weight of one bird (grams)</label>
+    <div class="addrow"><input id="bird" type="number" inputmode="numeric" min="30" max="4000" placeholder="1950" autocomplete="off"><button type="button" class="btnp" id="addbird">Add bird</button></div>
+    <div id="chips" class="chips" aria-live="polite"></div>
+    <div class="wstat"><div><small>Birds weighed</small><strong><span id="wcount">0</span> of {{ sample }}</strong></div><div><small>Average</small><strong><span id="wavg">0</span> g</strong></div></div>
+    {% if last_week %}<p class="note">Last week: {{ last_week.avg_body_weight_g|floatformat:"0g" }} g</p>{% endif %}
+    <button type="button" class="link2" id="knowavg">I already know the average</button>
+  </section>
+  <div id="avgmode" class="group hide">
+    {% include 'farm/_stepper.html' with id='avg_body_weight_g' name='avg_body_weight_g' label='Average bird weight' hint='Grams' value=existing.avg_body_weight_g delta=10 mode='numeric' min=30 max=4000 dec=0 ph='1950' start=start_weight|default:'1800' %}
+    <p class="note pad"><button type="button" class="link2" id="useweigher">Weigh birds one by one instead</button></p>
+  </div>
+  <div id="formerr" class="err" role="alert">{{ form.non_field_errors|join:" " }}{% for f in form %}{% for e in f.errors %}{{ e }} {% endfor %}{% endfor %}</div>
+  <div class="cta"><button class="btnd" type="submit" id="savebtn">Save weekly check</button></div>
+</form>
+<div id="saved" class="saved hide" role="status" aria-live="polite"><div class="ic"></div><h2></h2><p class="sub"></p>
+  <div class="sumcard"><div class="sh"></div><div class="rows"></div></div><div class="notebox hide"></div>
+  <a class="btnp" href="{% url 'today' %}">Back to Today</a></div>
+{% endblock %}

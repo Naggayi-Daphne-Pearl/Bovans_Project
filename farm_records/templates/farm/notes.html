@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block title %}Problems{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">{% if manager %}Problems reported{% else %}My reports{% endif %}</h1>
+<p class="sub">{% if manager %}What workers have told you{% else %}Problems and notes you sent{% endif %}</p>
+<div class="stack">
+  <a class="btnp" href="{% url 'note_new' %}">Report a problem</a>
+  {% if open %}<h2 class="sec">{% if manager %}Needs attention{% else %}Still open{% endif %} ({{ open|length }})</h2>{% endif %}
+  {% for n in open %}{% include 'farm/_note_card.html' %}{% endfor %}
+  {% if not open and not done %}<p class="sub">Nothing reported yet.</p>{% elif not open %}<p class="sub">Nothing is open. Good.</p>{% endif %}
+  {% if done %}<h2 class="sec">Resolved</h2>{% endif %}
+  {% for n in done %}{% include 'farm/_note_card.html' %}{% endfor %}
+</div>
+{% endblock %}

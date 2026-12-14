@@ -1,0 +1,26 @@
+{% extends "base_legacy.html" %}{% block content %}
+<a href="{% url 'today' %}">← Back</a>
+<h2 class="mt-2">{{ batch.name }} <small class="text-muted fs-6">{{ batch.house }}</small></h2>
+<div class="card mb-3"><table class="table table-sm mb-0">
+<thead><tr><th>Parameter</th><th class="text-end">Actual</th><th class="text-end">Target</th></tr></thead><tbody>
+<tr><td>1. Age (from arrival)</td><td class="text-end" colspan="2">{{ s.age_days }} days · week {{ s.age_week }}</td></tr>
+<tr><td>2. Feed phase</td><td class="text-end" colspan="2">{{ s.phase|default:"—" }}</td></tr>
+<tr><td>3–4. Bird weight (g)</td><td class="text-end">{{ s.actual_body_weight|default:"—" }}</td><td class="text-end">{{ s.target_body_weight|default:"—" }}</td></tr>
+<tr><td>5–6. Lay % {% if s.lay_date %}<small class="text-muted">({{ s.lay_date|date:"j M" }})</small>{% endif %}</td><td class="text-end"><span class="badge text-bg-{{ s.lay_status }}">{{ s.actual_lay|default:"—" }}</span></td><td class="text-end">{{ s.target_lay|default:"—" }}</td></tr>
+<tr><td>7–8. Deaths, last 7 days</td><td class="text-end">{% if s.actual_deaths is not None %}{{ s.actual_deaths }} bird{{ s.actual_deaths|pluralize }} ({{ s.actual_mortality_pct }}%){% else %}—{% endif %}</td><td class="text-end">{{ s.target_mortality_pct|default:"—" }}%</td></tr>
+<tr><td>9–10. Egg weight (g)</td><td class="text-end">{{ s.actual_egg_weight|default:"—" }}</td><td class="text-end">{{ s.target_egg_weight|default:"—" }}</td></tr>
+</tbody></table></div>
+<div class="d-grid gap-2 mb-3"><a class="btn btn-success" href="{% url 'daily' batch.pk %}">Enter daily eggs</a>
+<a class="btn btn-outline-success" href="{% url 'weekly' batch.pk %}">Enter weekly weight & deaths</a></div>
+<div class="card card-body mb-3"><h6>Lay % vs target (30 days)</h6><canvas id="lay"></canvas></div>
+<div class="card card-body mb-3"><h6>Egg weight vs target (g)</h6><canvas id="egg"></canvas></div>
+<h6>Weekly records</h6><table class="table table-sm bg-white"><tr><th>Week of</th><th>Weight g</th></tr>
+{% for w in weekly %}<tr><td>{{ w.week_start|date:"j M" }}</td><td>{{ w.avg_body_weight_g }}</td></tr>{% endfor %}</table>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+{{ chart|json_script:"chart-data" }}
+<script>
+const c=JSON.parse(document.getElementById('chart-data').textContent);
+const mk=(id,a,at,la,lt)=>new Chart(document.getElementById(id),{type:'line',data:{labels:c.labels,datasets:[
+ {label:la,data:a,borderColor:'#198754',tension:.2},{label:lt,data:at,borderColor:'#999',borderDash:[6,4],pointRadius:0}]}});
+mk('lay',c.lay,c.lay_target,'Actual lay %','Target');mk('egg',c.egg,c.egg_target,'Actual egg g','Target');
+</script>{% endblock %}

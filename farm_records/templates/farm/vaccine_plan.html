@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% block title %}Vaccination plan{% endblock %}{% block content %}
+<a class="back" href="{% url 'vaccines' %}">← Vaccinations</a>
+<h1 class="s">Vaccination plan</h1><p class="sub">Workers see what you add here when it is due</p>
+<form method="post" class="stack">{% csrf_token %}
+  {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}
+  <section class="card"><h2>Add a vaccine or treatment</h2>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="80" value="{{ form.name.value|default:'' }}" placeholder="Newcastle disease">{% for e in form.name.errors %}<small class="bad">{{ e }}</small>{% endfor %}</div>
+    <div class="field"><label for="due_age_days">Age in days when it is due</label><input id="due_age_days" name="due_age_days" type="number" inputmode="numeric" min="0" value="{{ form.due_age_days.value|default:'' }}" placeholder="35"><small class="hint">Week 5 is day 35 (1 week = 7 days).</small>{% for e in form.due_age_days.errors %}<small class="bad">{{ e }}</small>{% endfor %}</div>
+    <div class="field"><label for="route">How is it given?</label><select id="route" name="route"><option value="">Not sure</option>{% for k, l in routes %}<option value="{{ k }}"{% if form.route.value == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="kind">Type</label><select id="kind" name="kind"><option value="">Not sure</option>{% for k, l in kinds %}<option value="{{ k }}"{% if form.kind.value == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="note">Note for the worker <small class="dd">(optional)</small></label><input id="note" name="note" maxlength="200" value="{{ form.note.value|default:'' }}" placeholder="Give in the morning, in cool water"></div>
+    <h3 class="grp">Which houses?</h3>
+    <div class="tiles">{% for h in houses %}<label class="tile"><input type="checkbox" name="houses" value="{{ h.b.pk }}"{% if h.on %} checked{% endif %}><span>{{ h.b.short_name }}</span></label>{% endfor %}</div>
+    {% for e in form.non_field_errors %}<small class="bad">{{ e }}</small>{% endfor %}
+    <div class="cta2"><button class="btnp" type="submit">Add to plan</button></div></section>
+</form>
+<div class="stack">
+  <h2 class="sec">In the plan</h2>
+  {% regroup tasks by batch as groups %}
+  {% for g in groups %}<section class="card"><h2>{{ g.grouper.short_name }}</h2>
+    {% for t in g.list %}<div class="drow"><div class="dr-main"><b>{{ t.name }}</b><span class="vals">Day {{ t.due_age_days }}{% if t.route %} · {{ t.get_route_display }}{% endif %}{% if t.kind %} · {{ t.get_kind_display }}{% endif %}</span>{% if t.record %}<span class="dd">Given {{ t.record.given_date|date:"j M" }}</span>{% endif %}</div>
+      <form method="post" action="{% url 'vaccine_remove' t.pk %}" onsubmit="return confirm('Remove {{ t.name|escapejs }} from {{ g.grouper.short_name|escapejs }}?{% if t.record %} Its given record will be deleted too.{% endif %}')">{% csrf_token %}<button class="mini danger" type="submit">Remove</button></form></div>{% endfor %}
+  </section>{% empty %}<p class="sub">Nothing in the plan yet.</p>{% endfor %}
+</div>
+{% endblock %}

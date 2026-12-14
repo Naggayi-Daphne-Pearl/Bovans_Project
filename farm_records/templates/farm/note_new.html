@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% block title %}Report a problem{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">Report a problem</h1>
+<p class="sub">Tell your supervisor what is wrong, or leave a note</p>
+<form method="post" data-queue-form data-type="note" data-batch="note" data-date="{% now 'Y-m-d' %}" data-label="Note" data-house="Note" novalidate class="stack">{% csrf_token %}
+  <input type="hidden" name="client_id" id="client_id" value="">
+  <section class="card"><h2>Where?</h2>
+    <div class="tiles" role="radiogroup" aria-label="Where is the problem">
+      {% for b in batches %}<label class="tile"><input type="radio" name="batch" value="{{ b.pk }}" data-name="{{ b.short_name }}"{% if batches|length == 1 %} checked{% endif %}><span>{{ b.short_name }}</span></label>{% endfor %}
+      <label class="tile"><input type="radio" name="batch" value="" data-name="Whole farm"><span>Whole farm</span></label>
+    </div></section>
+  <section class="card"><h2>What is the problem?</h2>
+    <div class="tiles" role="radiogroup" aria-label="What is the problem">
+      {% for key, label in categories %}<label class="tile"><input type="radio" name="category" value="{{ key }}" data-name="{{ label }}"><span>{{ label }}</span></label>{% endfor %}
+    </div></section>
+  <section class="card"><label for="text" class="wl">Tell us more <small class="dd">(optional)</small></label>
+    <textarea id="text" name="text" rows="4" maxlength="500" placeholder="For example: 3 birds dead in the back row"></textarea>
+    <label class="check"><input type="checkbox" name="urgent" value="on"><span>This is urgent. My supervisor must see it first.</span></label></section>
+  <div id="formerr" class="err" role="alert">{{ form.non_field_errors|join:" " }}{% for f in form %}{% for e in f.errors %}{{ e }} {% endfor %}{% endfor %}</div>
+  <div class="cta"><button class="btnd" type="submit" id="savebtn">Send to supervisor</button></div>
+</form>
+<div id="saved" class="saved hide" role="status" aria-live="polite"><div class="ic"></div><h2></h2><p class="sub"></p>
+  <div class="sumcard"><div class="sh"></div><div class="rows"></div></div><div class="notebox hide"></div>
+  <a class="btnp" href="{% url 'notes' %}">See my reports</a><a class="link lk" href="{% url 'today' %}">Back to Today</a></div>
+{% endblock %}

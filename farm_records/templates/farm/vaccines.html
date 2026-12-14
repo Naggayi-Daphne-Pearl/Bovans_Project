@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block title %}Vaccinations{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">Vaccinations</h1><p class="sub">{% if manager %}Plan and progress for every house{% else %}What is due and what you have given{% endif %}</p>
+<div class="stack">
+  {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}
+  {% if manager %}<a class="btnp" href="{% url 'vaccine_plan' %}">Make or change the plan</a>{% endif %}
+  <h2 class="sec">Due now ({{ now|length }})</h2>
+  {% for t in now %}{% include 'farm/_vtask.html' %}{% empty %}<p class="sub">Nothing is due. Good.</p>{% endfor %}
+  {% if coming %}<h2 class="sec">Coming up</h2>{% for t in coming %}{% include 'farm/_vtask.html' %}{% endfor %}{% endif %}
+  {% if given %}<h2 class="sec">Given</h2>{% for t in given %}{% include 'farm/_vtask.html' %}{% endfor %}{% endif %}
+  {% if not now and not coming and not given %}<p class="sub">{% if manager %}No vaccines in the plan yet. Tap "Make or change the plan".{% else %}Your supervisor has not added any vaccines yet.{% endif %}</p>{% endif %}
+</div>
+{% endblock %}

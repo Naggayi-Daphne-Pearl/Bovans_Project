@@ -1,0 +1,17 @@
+{% extends "base_legacy.html" %}{% block content %}
+<h2 class="mb-1">Today</h2>
+<p class="text-muted">{{ today|date:"l, j F Y" }} ·
+{% if missing %}<strong class="text-danger">{{ missing }} batch{{ missing|pluralize:"es" }} still need today's eggs</strong>{% else %}<strong class="text-success">All batches recorded today </strong>{% endif %}</p>
+{% for b, s in cards %}
+<div class="card mb-3 border-{{ s.lay_status }} border-2"><div class="card-body">
+  <div class="d-flex justify-content-between"><h5 class="card-title mb-0"><a href="{% url 'batch' b.pk %}" class="text-decoration-none">{{ b.name }}</a></h5>
+    <span class="badge text-bg-{{ s.lay_status }}">{% if s.actual_lay %}Laying {{ s.actual_lay }}% (target {{ s.target_lay }}%){% else %}No data{% endif %}</span></div>
+  <div class="text-muted small mb-2">{{ b.house }} · {{ s.age_days }} days (week {{ s.age_week }}) · {{ s.phase|default:"—" }} feed · {{ s.live }} birds</div>
+  <div class="d-grid gap-2">
+    {% if s.daily_done %}<a class="btn btn-outline-success" href="{% url 'daily' b.pk %}">Eggs entered today (edit)</a>
+    {% else %}<a class="btn btn-danger" href="{% url 'daily' b.pk %}">Enter today's eggs for {{ b.name }}</a>{% endif %}
+    {% if s.weekly_done %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'weekly' b.pk %}">Weekly weight & deaths entered</a>
+    {% else %}<a class="btn btn-warning" href="{% url 'weekly' b.pk %}">Weekly weight & deaths due</a>{% endif %}
+  </div></div></div>
+{% empty %}<p>No active batches. Add them in <a href="/admin/">admin</a>.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,8 @@
+<section class="card nt{% if n.urgent and not n.resolved %} urgent{% endif %}">
+  <div class="dhead"><div><h2>{{ n.get_category_display }}</h2><span class="dd">{{ n.where }} · {{ n.created_at|date:"D j M, H:i" }}{% if manager %} · {{ n.created_by.get_full_name|default:n.created_by.username }}{% endif %}</span></div>
+    {% if n.resolved %}<span class="pill done">Resolved</span>{% elif n.urgent %}<span class="pill missing">Urgent</span>{% else %}<span class="pill">Sent</span>{% endif %}</div>
+  {% if n.text %}<p class="vals">{{ n.text }}</p>{% endif %}
+  {% if n.resolved %}<p class="dd">Resolved {{ n.resolved_at|date:"D j M, H:i" }}{% if n.resolved_by %} by {{ n.resolved_by.get_full_name|default:n.resolved_by.username }}{% endif %}</p>
+  {% elif manager %}<form method="post" action="{% url 'note_resolve' n.pk %}">{% csrf_token %}<button class="mini" type="submit">Mark as resolved</button></form>
+  {% else %}<p class="dd">Sent to your supervisor.</p>{% endif %}
+</section>

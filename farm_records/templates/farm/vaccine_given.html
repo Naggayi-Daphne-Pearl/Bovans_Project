@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% block title %}{{ task.name }}{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
+<a class="back" href="{% url 'vaccines' %}">← Vaccinations</a>
+<h1 class="s">{{ task.name }}</h1>
+<p class="sub">{{ task.batch.short_name }} · due {{ due|date:"l j F" }}{% if task.route %} · {{ task.get_route_display }}{% endif %}</p>
+<form method="post" data-queue-form data-type="vaccine" data-batch="{{ task.pk }}" data-date="{{ today|date:'Y-m-d' }}" data-label="{{ task.batch.label }}" data-house="{{ task.batch.short_name }}" data-vname="{{ task.name }}" novalidate class="stack">{% csrf_token %}
+  {% if existing %}<div class="msg">Already marked as given on {{ existing.given_date|date:"j F" }}. Saving again changes it.</div>{% endif %}
+  {% if task.note %}<div class="warnbox">{{ task.note }}</div>{% endif %}
+  <section class="card"><h2>When did you give it?</h2>
+    <div class="tiles" role="radiogroup">
+      <label class="tile"><input type="radio" name="given_date" value="{{ today|date:'Y-m-d' }}" checked><span>Today</span></label>
+      <label class="tile"><input type="radio" name="given_date" value="{{ yesterday|date:'Y-m-d' }}"><span>Yesterday</span></label>
+    </div></section>
+  <section class="card"><div class="field"><label for="expiry_date">Expiry date on the bottle <small class="dd">(optional)</small></label>
+    <input id="expiry_date" name="expiry_date" type="date"><small class="hint">Look at the label. If it is past this date, do not use it.</small></div></section>
+  <div id="formerr" class="err" role="alert">{{ form.non_field_errors|join:" " }}{% for f in form %}{% for e in f.errors %}{{ e }} {% endfor %}{% endfor %}</div>
+  <div class="cta"><button class="btnd" type="submit" id="savebtn">Mark as given</button></div>
+</form>
+<div id="saved" class="saved hide" role="status" aria-live="polite"><div class="ic"></div><h2></h2><p class="sub"></p>
+  <div class="sumcard"><div class="sh"></div><div class="rows"></div></div><div class="notebox hide"></div>
+  <a class="btnp" href="{% url 'vaccines' %}">Back to Vaccinations</a></div>
+{% endblock %}

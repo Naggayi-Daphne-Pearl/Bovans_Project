@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block title %}{{ batch.label }}: lights{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">{{ batch.short_name }}</h1>
+<p class="sub">Lights · {{ entry_date|date:"l j F" }}{% if is_yesterday %} (yesterday){% endif %}</p>
+<form method="post" data-queue-form data-type="lights" data-plan-on="{{ plan_on }}" data-plan-off="{{ plan_off }}" data-batch="{{ batch.pk }}" data-date="{{ entry_date|date:'Y-m-d' }}" data-label="{{ batch.label }}" data-house="{{ batch.short_name }}" novalidate class="stack">{% csrf_token %}
+  <input type="hidden" name="date" value="{{ entry_date|date:'Y-m-d' }}">
+  <div class="total" aria-live="polite"><div><small>Light in the house</small><strong id="ltotal">0 h</strong></div>
+    <div class="parts">On <span id="lon">-</span><br>Off <span id="loff">-</span></div></div>
+  {% if plan_on %}<section class="card"><b>Your supervisor's plan</b><p class="vals">Lights on at <span class="t12" data-t="{{ plan_on }}"></span>, off at <span class="t12" data-t="{{ plan_off }}"></span></p>
+    <button type="button" class="btnp" id="asplanned">Lights ran as planned</button></section>{% endif %}
+  <section class="card">
+    <div class="field"><label for="on_time">Lights went ON at</label><input id="on_time" name="on_time" type="time" value="{{ on0 }}" class="timebig"></div>
+    <div class="field"><label for="off_time">Lights went OFF at</label><input id="off_time" name="off_time" type="time" value="{{ off0 }}" class="timebig"></div>
+    <p class="hint">Tap the time to choose. If the lights ran past midnight, we count that for you.</p>
+  </section>
+  {% if not is_yesterday %}<p class="note" id="yday">Forgot yesterday? <a class="link" href="{% url 'lights' batch.pk %}?day=yesterday">Enter yesterday's lights →</a></p>{% endif %}
+  <div id="formerr" class="err" role="alert">{{ form.non_field_errors|join:" " }}{% for f in form %}{% for e in f.errors %}{{ e }} {% endfor %}{% endfor %}</div>
+  <div class="cta"><button class="btnd" type="submit" id="savebtn">Save lights</button></div>
+</form>
+<div id="saved" class="saved hide" role="status" aria-live="polite"><div class="ic"></div><h2></h2><p class="sub"></p>
+  <div class="sumcard"><div class="sh"></div><div class="rows"></div></div><div class="notebox hide"></div>
+  <a class="btnp" href="{% url 'today' %}">Back to Today</a></div>
+{% endblock %}

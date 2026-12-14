@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% block title %}{{ batch.label }}: feed{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
+<a class="back" href="{% url 'today' %}">← Today</a>
+<h1 class="s">{{ batch.short_name }}</h1>
+<p class="sub">Feed · {{ entry_date|date:"l j F" }}{% if is_yesterday %} (yesterday){% endif %}</p>
+<form method="post" data-queue-form data-type="feed" data-live="{{ live }}" data-batch="{{ batch.pk }}" data-date="{{ entry_date|date:'Y-m-d' }}" data-label="{{ batch.label }}" data-house="{{ batch.short_name }}" novalidate class="stack">{% csrf_token %}
+  <input type="hidden" name="date" value="{{ entry_date|date:'Y-m-d' }}">
+  <div class="total" aria-live="polite"><div><small>Feed given</small><strong><span id="total">0</span> kg</strong></div>
+    <div class="parts"><span id="perbird">0</span> g<br>per bird</div></div>
+  <div class="group">
+    {% include 'farm/_stepper.html' with id='feed_kg' name='feed_kg' label='Feed given' hint='Kilograms in total (bags count as 50 kg)' value=value delta=1 mode='decimal' min=0 max=1000 dec=1 ph='0' start=start_kg %}
+  </div>
+  <p class="note">{{ live }} birds in {{ batch.short_name }}. If you gave feed in bags, count 50 kg for each full bag.</p>
+  {% if not is_yesterday %}<p class="note" id="yday">Forgot yesterday? <a class="link" href="{% url 'feed' batch.pk %}?day=yesterday">Enter yesterday's feed →</a></p>{% endif %}
+  <div id="formerr" class="err" role="alert">{{ form.non_field_errors|join:" " }}{% for f in form %}{% for e in f.errors %}{{ e }} {% endfor %}{% endfor %}</div>
+  <div class="cta"><button class="btnd" type="submit" id="savebtn">Save feed</button></div>
+</form>
+<div id="saved" class="saved hide" role="status" aria-live="polite"><div class="ic"></div><h2></h2><p class="sub"></p>
+  <div class="sumcard"><div class="sh"></div><div class="rows"></div></div><div class="notebox hide"></div>
+  <a class="btnp" href="{% url 'today' %}">Back to Today</a></div>
+{% endblock %}

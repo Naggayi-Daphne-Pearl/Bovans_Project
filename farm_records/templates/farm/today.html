@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block content %}
+<div class="kicker">{{ today|date:"l" }}</div><h1>{{ today|date:"j F" }}</h1>
+{% if not cards %}<p class="sub">No houses are assigned to you yet. Ask your supervisor.</p>{% else %}
+<div class="stack">
+<section class="card" aria-label="Progress" id="prog" data-date="{{ today|date:'Y-m-d' }}">
+  <div class="prog-top"><span class="prog-t" id="progtxt">{{ done }} of {{ total }} jobs done</span><a id="sync" class="sync" role="status" href="{% url 'waiting' %}">Online</a></div>
+  <div class="bar"><i id="progbar" style="--n:{{ done }};--t:{{ total }}"></i></div>
+</section>
+{% for c in cards %}
+<section class="card house" data-card="{{ c.batch.pk }}" aria-label="{{ c.batch.label }}">
+  <div class="hrow"><div class="badge">{{ c.batch.house_number|default:forloop.counter }}</div>
+    <div class="hname"><b>{{ c.batch.short_name }}</b><span>{{ c.batch.breed_label }}</span></div>
+    <span class="hcount{% if c.done == c.total %} all{% endif %}" data-hcount>{{ c.done }} of {{ c.total }}</span></div>
+  <div class="tasks">{% for t in c.tasks %}
+    <a class="task {% if t.done %}done{% else %}todo{% endif %}" href="{{ t.href }}" data-task data-kind="{{ t.kind }}" data-batch="{{ c.batch.pk }}" data-date="{{ t.date }}" data-done="{% if t.done %}1{% endif %}">
+      <span class="ti" aria-hidden="true"></span>
+      <span class="tt"><b>{{ t.label }}</b><small class="tv">{{ t.text }}</small></span>
+      <span class="tb">{% if t.done %}Change{% else %}Enter{% endif %}</span></a>{% endfor %}</div>
+</section>{% endfor %}
+<section class="card also"><h2>Also</h2>
+  {% if vac_total %}<a class="task {% if vac_due %}todo{% else %}done{% endif %}" href="{% url 'vaccines' %}"><span class="ti" aria-hidden="true"></span>
+    <span class="tt"><b>Vaccinations</b><small>{% if vac_due %}{{ vac_due }} due now{% if vac_late %} ({{ vac_late }} late){% endif %}{% else %}Nothing due{% endif %}</small></span><span class="tb">Open</span></a>{% endif %}
+  <a class="task also-r" href="{% url 'note_new' %}"><span class="ti warn" aria-hidden="true">!</span>
+    <span class="tt"><b>Report a problem</b><small>{% if open_notes %}{{ open_notes }} open report{{ open_notes|pluralize }}{% else %}Sick birds, water, power{% endif %}</small></span><span class="tb">Report</span></a>
+</section>
+</div>{% endif %}
+{% endblock %}

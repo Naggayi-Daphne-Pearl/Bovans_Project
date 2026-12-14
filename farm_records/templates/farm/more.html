@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% block title %}More{% endblock %}{% block content %}
+<h1 class="s">More</h1>
+<div class="stack">
+  <section class="card list">
+    <a class="lrow" href="{% url 'waiting' %}"><span><b>Waiting to send</b><small>Entries saved on this phone</small></span><i class="tag wait hide" data-qwait2><span data-qcount>0</span></i></a>
+    <a class="lrow" href="{% url 'notes' %}"><span><b>{% if worker %}My reports{% else %}Problems reported{% endif %}</b><small>{% if worker %}Problems you sent{% else %}What workers told you{% endif %}</small></span></a>
+    <a class="lrow" href="{% url 'recent' %}"><span><b>My entries</b><small>What you filled in, day by day</small></span></a>
+    <a class="lrow" href="{% url 'vaccines' %}"><span><b>Vaccinations</b><small>Due and given</small></span></a>
+  </section>
+  {% if not worker %}<h2 class="sec">Farm settings</h2>
+  <section class="card list">
+    <a class="lrow" href="{% url 'houses' %}"><span><b>Houses</b><small>Names, tasks and flock details</small></span></a>
+    <a class="lrow" href="{% url 'team' %}"><span><b>Team</b><small>Who works in which house</small></span></a>
+    <a class="lrow" href="{% url 'vaccine_plan' %}"><span><b>Vaccination plan</b><small>What is due and when</small></span></a>
+  </section>{% endif %}
+  <section class="card list">
+    <div class="lrow"><span><b>{{ user.first_name|default:"Signed in" }}</b><small>{{ role_label }}</small></span></div>
+    <form method="post" action="{% url 'logout' %}" data-logout class="lform">{% csrf_token %}<button class="btnd" type="submit">Log out</button></form>
+  </section>
+</div>
+{% endblock %}

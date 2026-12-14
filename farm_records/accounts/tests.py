@@ -1,0 +1,97 @@
+from django.contrib.auth.models import Group, User
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+
+from .phone import normalize_phone
+
+
+class PhoneTests(TestCase):
+    def test_normalize(self):
+        for raw in ('0772 123 456', '+256772123456', '256772123456', '772123456'):
+            self.assertEqual(normalize_phone(raw), '256772123456')
+        self.assertIsNone(normalize_phone('abc'))
+        self.assertIsNone(normalize_phone('12345'))
+
+
+class LoginTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        User.objects.create_user('256772123456', password='4321')
+
+    def test_login_with_local_format_and_pin(self):
+        r = self.client.post('/login/', {'phone': '0772 123 456', 'pin': '4321'})
+        self.assertRedirects(r, '/', fetch_redirect_response=False)
+
+    def test_wrong_pin(self):
+        r = self.client.post('/login/', {'phone': '0772123456', 'pin': '0000'})
+        self.assertContains(r, 'wrong')
+
+    @override_settings(LOGIN_MAX_FAILURES=3)
+    def test_lockout_blocks_even_the_right_pin(self):
+        for _ in range(3):
+            self.client.post('/login/', {'phone': '0772123456', 'pin': '0000'})
+        r = self.client.post('/login/', {'phone': '0772123456', 'pin': '4321'})
+        self.assertContains(r, 'Too many')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+
+class TeamTests(TestCase):
+    def setUp(self):
+        from datetime import date
+
+        from django.core.management import call_command
+
+        from flocks.models import Batch
+        call_command('setup_groups', verbosity=0)
+        self.b1 = Batch.objects.create(name='B1', house='House 1', arrival_date=date(2026, 1, 1), placed_count=600)
+        self.b2 = Batch.objects.create(name='B2', house='House 2', arrival_date=date(2026, 1, 1), placed_count=600)
+        self.sup = User.objects.create_user('256700000011', password='5678')
+        self.sup.groups.add(Group.objects.get(name='Supervisor'))
+        self.client.force_login(self.sup)
+
+    def test_workers_blocked_and_login_required(self):
+        w = User.objects.create_user('256700000001', password='1234'); w.groups.add(Group.objects.get(name='Worker'))
+        self.client.force_login(w)
+        for url in ('/team/', '/team/new/', f'/team/{w.pk}/'):
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post('/team/new/', {'first_name': 'X', 'phone': '0700000099', 'pin': '1234'}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get('/team/').status_code, 302)
+
+    def test_add_worker_assign_houses_and_login(self):
+        r = self.client.post('/team/new/', {'first_name': 'Sarah', 'phone': '0772 123 456', 'pin': '4321', 'houses': [self.b1.pk]})
+        self.assertEqual(r.status_code, 302)
+        u = User.objects.get(username='256772123456')
+        self.assertTrue(u.groups.filter(name='Worker').exists())
+        self.assertEqual(list(u.assigned_batches.all()), [self.b1])
+        self.client.logout()
+        self.assertEqual(self.client.post('/login/', {'phone': '0772123456', 'pin': '4321'}).status_code, 302)
+        self.assertContains(self.client.get('/'), 'House 1')
+        self.assertNotContains(self.client.get('/'), 'House 2')
+
+    def test_validation(self):
+        for bad in ({'first_name': '', 'phone': '0772123456', 'pin': '1234'}, {'first_name': 'A', 'phone': 'abc', 'pin': '1234'},
+                    {'first_name': 'A', 'phone': '0772123456', 'pin': '12'}, {'first_name': 'A', 'phone': '0772123456', 'pin': ''}):
+            self.assertEqual(self.client.post('/team/new/', bad).status_code, 200)
+        self.assertEqual(User.objects.filter(username='256772123456').count(), 0)
+        self.client.post('/team/new/', {'first_name': 'A', 'phone': '0772123456', 'pin': '1234'})
+        r = self.client.post('/team/new/', {'first_name': 'B', 'phone': '0772 123 456', 'pin': '1234'})
+        self.assertContains(r, 'already used')
+
+    def test_edit_reassign_reset_pin_switch_off_and_protect_managers(self):
+        self.client.post('/team/new/', {'first_name': 'Sarah', 'phone': '0772123456', 'pin': '1111', 'houses': [self.b1.pk]})
+        u = User.objects.get(username='256772123456')
+        r = self.client.post(f'/team/{u.pk}/', {'first_name': 'Sarah K', 'phone': '0772123456', 'pin': '2222', 'houses': [self.b2.pk], 'is_active': 'on'})
+        self.assertEqual(r.status_code, 302)
+        u.refresh_from_db()
+        self.assertEqual(list(u.assigned_batches.all()), [self.b2]); self.assertTrue(u.check_password('2222'))
+        self.client.post(f'/team/{u.pk}/', {'first_name': 'Sarah K', 'phone': '0772123456', 'pin': '', 'houses': [self.b2.pk]})   # untick = off
+        u.refresh_from_db()
+        self.assertFalse(u.is_active); self.assertTrue(u.check_password('2222'))                                              # blank PIN kept
+        self.assertEqual(self.client.get(f'/team/{self.sup.pk}/').status_code, 404)                                           # managers are not listed or editable
+        self.assertNotContains(self.client.get('/team/'), '0700000011')
+
+    def test_uncovered_house_warning_and_unknown_house_ignored(self):
+        self.assertContains(self.client.get('/team/'), 'No worker yet')
+        self.client.post('/team/new/', {'first_name': 'S', 'phone': '0772123456', 'pin': '1111', 'houses': [self.b1.pk, self.b2.pk, 9999]})
+        self.assertNotContains(self.client.get('/team/'), 'No worker yet')

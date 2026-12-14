@@ -1,0 +1,25 @@
+from django.urls import path
+
+from . import vaccine_views, views
+
+urlpatterns = [
+    path('', views.today, name='today'),
+    path('recent/', views.recent, name='recent'),
+    path('waiting/', views.waiting, name='waiting'),
+    path('notes/', views.notes, name='notes'),
+    path('notes/new/', views.note_new, name='note_new'),
+    path('notes/<int:pk>/resolve/', views.note_resolve, name='note_resolve'),
+    path('vaccines/', vaccine_views.vaccines, name='vaccines'),
+    path('vaccines/plan/', vaccine_views.vaccine_plan, name='vaccine_plan'),
+    path('vaccines/<int:pk>/given/', vaccine_views.vaccine_given, name='vaccine_given'),
+    path('vaccines/<int:pk>/remove/', vaccine_views.vaccine_remove, name='vaccine_remove'),
+    path('add/', views.add_actions, name='add'),
+    path('more/', views.more, name='more'),
+    path('houses/', views.houses, name='houses'),
+    path('sw.js', views.service_worker, name='sw'),
+    path('batch/<int:pk>/', views.batch_detail, name='batch'),
+    path('batch/<int:pk>/daily/', views.daily_entry, name='daily'),
+    path('batch/<int:pk>/feed/', views.feed_entry, name='feed'),
+    path('batch/<int:pk>/lights/', views.lights_entry, name='lights'),
+    path('batch/<int:pk>/weekly/', views.weekly_entry, name='weekly'),
+]

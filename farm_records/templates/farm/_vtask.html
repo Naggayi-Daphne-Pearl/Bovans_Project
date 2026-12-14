@@ -1,0 +1,14 @@
+<section class="card vt {{ t.st }}" data-vtask="{{ t.pk }}">
+  <div class="dhead"><div><h2>{{ t.name }}</h2><span class="dd">{{ t.batch.short_name }}{% if t.get_route_display and t.route %} · {{ t.get_route_display }}{% endif %}{% if t.kind %} · {{ t.get_kind_display }}{% endif %}</span></div>
+    {% if t.st == 'overdue' %}<span class="pill missing">{{ t.late }} day{{ t.late|pluralize }} late</span>
+    {% elif t.st == 'due' %}<span class="pill partial">{% if t.inn == 0 %}Due today{% else %}Due in {{ t.inn }} day{{ t.inn|pluralize }}{% endif %}</span>
+    {% elif t.st == 'given' %}<span class="pill done">Given</span>
+    {% else %}<span class="pill">In {{ t.inn }} days</span>{% endif %}</div>
+  {% if t.st == 'given' %}<p class="vals">Given {{ t.record.given_date|date:"l j F" }}{% if t.record.expiry_date %} · expires {{ t.record.expiry_date|date:"j M Y" }}{% endif %}</p>
+  {% else %}<p class="vals">Due {{ t.due|date:"l j F" }} (day {{ t.due_age_days }}){% if t.note %}<br><span class="dd">{{ t.note }}</span>{% endif %}</p>{% endif %}
+  <div class="vt-act">
+    {% if t.st == 'given' %}{% if manager %}<form method="post" action="{% url 'vaccine_remove' t.pk %}">{% csrf_token %}<input type="hidden" name="undo" value="1"><button class="mini danger" type="submit">Mark as not given</button></form>{% endif %}
+    {% else %}<a class="mini go" href="{% url 'vaccine_given' t.pk %}">Mark as given</a>{% endif %}
+    <span class="tag wait hide" data-q>On phone</span>
+  </div>
+</section>
