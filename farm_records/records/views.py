@@ -71,8 +71,9 @@ def today(request):
         vac = tasks_for(request.user)
         vac_due = [t for t in vac if t.st in ('overdue', 'due')]
         open_notes = Note.objects.filter(created_by=request.user, resolved_at__isnull=True).count()
+        from reminders import services as rem
         return render(request, 'farm/today.html', {
-            'cards': cards, 'today': td, 'done': done_all, 'total': total_all,
+            'reminders': rem.overdue_jobs(batches), 'cards': cards, 'today': td, 'done': done_all, 'total': total_all,
             'vac_total': len(vac), 'vac_due': len(vac_due), 'vac_late': sum(t.st == 'overdue' for t in vac_due),
             'open_notes': open_notes})
     return _manager_today(request, batches)
@@ -119,9 +120,16 @@ def _manager_today(request, batches):
     if no_worker:
         attention.append({'level': 'bad', 'href': reverse('team'), 'title': 'No worker assigned',
                           'text': ', '.join(b.short_name for b in no_worker), 'go': 'Assign'})
-    if no_eggs:
-        attention.append({'level': 'warn', 'href': '', 'title': 'No eggs entered yet today',
-                          'text': ', '.join(b.short_name for b in no_eggs), 'go': ''})
+    from reminders import services as rem
+    late = rem.for_role(rem.overdue_jobs(batches), role(request.user))
+    if late:
+        by_house = {}
+        for j in late:
+            by_house.setdefault(j['batch'].short_name, []).append(j['label'].lower())
+        oldest = max(j['late'] for j in late)
+        attention.insert(0, {'level': 'bad', 'href': '', 'title': 'Jobs not done on time',
+                             'text': '; '.join(f"{h}: {', '.join(jobs)}" for h, jobs in by_house.items()) + f' (oldest {rem.late_text(oldest)})',
+                             'go': ''})
     ctx = {'cards': cards, 'today': td, 'done': done_all, 'total': total_all, 'attention': attention,
            'houses': len(cards), 'birds': sum(c['s']['live'] for c in cards)}
     if role(request.user) == OWNER:

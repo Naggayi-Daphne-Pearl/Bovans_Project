@@ -147,6 +147,7 @@ class WorkerTests(Base):
         d[f'{self.b2.pk}-track_feed'] = 'on'                      # b1 feed OFF, b2 feed ON
         self.assertEqual(self.client.post('/houses/', d).status_code, 302)
         self.b1.refresh_from_db(); self.assertFalse(self.b1.track_feed)
+        self.at(8, 0)                                             # before any deadline, so no reminder rows
         self.client.force_login(self.worker)
         t = self.client.get('/')
         self.assertEqual(t.content.decode().count('data-kind="feed"'), 1)            # only the house with feed on
@@ -358,6 +359,7 @@ class WorkerTests(Base):
 
     def test_manager_home_shows_attention_jobs_and_no_cdn(self):
         self.daily(self.b1)                                                      # b1 eggs done, b2 not
+        self.at(15, 0)                                                           # 3 pm: eggs are 5 h late
         self.mktask(days=-2, name='Gumboro')
         self.note(urgent='on')
         owner = User.objects.create_user('own', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
@@ -369,7 +371,7 @@ class WorkerTests(Base):
             self.assertContains(r, 'Needs attention')
             self.assertContains(r, '1 open, 1 urgent')                            # problems
             self.assertContains(r, '1 due now (1 late)')                          # vaccinations
-            self.assertContains(r, 'No eggs entered yet today')
+            self.assertContains(r, 'Jobs not done on time')
             self.assertContains(r, 'No worker assigned')                          # b2 has no worker
             self.assertContains(r, 'jobs done')
             self.assertContains(r, f'/batch/{self.b1.pk}/')                       # card links to the house page
@@ -457,6 +459,49 @@ class WorkerTests(Base):
         # bad or huge ranges are clamped, never crash
         self.assertEqual(self.client.get('/export/?download=1&from=junk&to=also-junk').status_code, 200)
         self.assertEqual(self.client.get('/export/?download=1&from=1990-01-01&to=2999-01-01').status_code, 200)
+
+    def at(self, h, m=0):
+        from datetime import datetime, time
+        from unittest import mock
+
+        from django.utils import timezone
+        p = mock.patch('reminders.services.now', return_value=timezone.make_aware(datetime.combine(date.today(), time(h, m))))
+        p.start(); self.addCleanup(p.stop)
+
+    def test_reminders_appear_after_deadline_and_escalate(self):
+        self.client.force_login(self.worker)
+        self.at(9, 0)                                                            # before every deadline
+        self.assertNotContains(self.client.get('/'), 'id="remind"')
+        self.at(10, 30)                                                          # eggs due 10:00, 30 min late
+        r = self.client.get('/')
+        self.assertContains(r, 'id="remind"'); self.assertContains(r, 'Was due at 10:00 am')
+        self.assertContains(r, 'data-rem data-kind="daily"')
+        self.assertNotContains(r, 'data-rem data-kind="feed"')                   # feed is due at 12:00
+        self.client.force_login(self.sup)
+        self.assertNotContains(self.client.get('/'), 'Jobs not done on time')    # supervisor hears after 2 h
+        self.at(12, 30)                                                          # eggs 2 h 30 min late
+        r = self.client.get('/')
+        self.assertContains(r, 'Jobs not done on time'); self.assertContains(r, '2 h 30 min late')
+        owner = User.objects.create_user('own5', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
+        self.client.force_login(owner)
+        self.assertNotContains(self.client.get('/'), 'Jobs not done on time')    # owner hears after 5 h
+        self.at(15, 30)
+        self.assertContains(self.client.get('/'), 'Jobs not done on time')
+
+    def test_reminder_clears_when_the_job_is_recorded(self):
+        self.at(14, 0)
+        self.client.force_login(self.worker)
+        self.assertContains(self.client.get('/'), 'data-rem data-kind="daily"')
+        self.daily(self.b1)
+        self.assertNotContains(self.client.get('/'), 'data-rem data-kind="daily"')
+        self.b1.track_feed = False; self.b1.save()                               # a task the supervisor switched off is never chased
+        self.assertNotContains(self.client.get('/'), 'data-rem data-kind="feed"')
+
+    def test_reminder_query_count_does_not_grow_with_houses(self):
+        from reminders.services import overdue_jobs
+        self.at(15, 0)
+        with self.assertNumQueries(4):
+            overdue_jobs([self.b1, self.b2])
 
     def test_line_chart_helper(self):
         from records.charts import line_chart

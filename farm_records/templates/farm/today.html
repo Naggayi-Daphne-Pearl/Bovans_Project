@@ -6,6 +6,10 @@
   <div class="prog-top"><span class="prog-t" id="progtxt">{{ done }} of {{ total }} jobs done</span><a id="sync" class="sync" role="status" href="{% url 'waiting' %}">Online</a></div>
   <div class="bar"><i id="progbar" style="--n:{{ done }};--t:{{ total }}"></i></div>
 </section>
+{% if reminders %}<section class="card also remind" id="remind" aria-label="Reminders"><h2>Reminders</h2>
+  {% for j in reminders %}<a class="task todo att-bad" href="{{ j.href }}" data-rem data-kind="{{ j.kind }}" data-batch="{{ j.batch.pk }}" data-date="{{ j.date }}">
+    <span class="ti warn" aria-hidden="true">!</span><span class="tt"><b>{{ j.label }}, {{ j.batch.short_name }}</b><small>Was due at {{ j.due_text }}</small></span><span class="tb">Enter</span></a>{% endfor %}
+</section>{% endif %}
 {% for c in cards %}
 <section class="card house" data-card="{{ c.batch.pk }}" aria-label="{{ c.batch.label }}">
   <div class="hrow"><div class="badge">{{ c.batch.house_number|default:forloop.counter }}</div>

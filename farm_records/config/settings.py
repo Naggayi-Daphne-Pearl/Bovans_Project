@@ -148,3 +148,8 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 30  # workers stay logged in for 30 days
 LOGIN_MAX_FAILURES = 5
 LOGIN_LOCKOUT_SECONDS = 15 * 60
 WEEKLY_SAMPLE_SIZE = 10  # birds weighed each week; confirm with the farm
+
+# In-app reminders: when a job counts as late, and how long before the supervisor and then the owner are told.
+# Deadlines are in reminders/services.py (DEFAULT_TIMES); override with REMINDER_TIMES = {'daily': time(9, 0), ...}.
+REMINDER_SUPERVISOR_AFTER_MIN = 120
+REMINDER_OWNER_AFTER_MIN = 300

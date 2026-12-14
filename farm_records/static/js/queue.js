@@ -106,6 +106,13 @@
           var h = perHouse[d.batch] = perHouse[d.batch] || { done: 0, total: 0 };
           h.total++; if (isDone) h.done++;
         });
+        document.querySelectorAll('[data-rem]').forEach(function (row) {     // reminders go away once the job is saved or queued
+          var d = row.dataset, q = items.some(function (i) { return i.type === d.kind && i.batch === d.batch && i.date === d.date; });
+          var t = document.querySelector('[data-task][data-kind="' + d.kind + '"][data-batch="' + d.batch + '"]');
+          row.hidden = q || !!(t && (t.dataset.done || t.dataset.live));
+        });
+        var rc = document.getElementById('remind');
+        if (rc) rc.hidden = !rc.querySelector('[data-rem]:not([hidden])');
         document.querySelectorAll('[data-card]').forEach(function (c) {
           var h = perHouse[c.dataset.card], e = c.querySelector('[data-hcount]');
           if (h && e) { e.textContent = h.done + ' of ' + h.total; e.classList.toggle('all', h.done === h.total); }

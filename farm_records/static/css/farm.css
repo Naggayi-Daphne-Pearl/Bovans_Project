@@ -395,3 +395,6 @@ div.task.todo.att-warn{cursor:default}
   .has-tabs .top-in .brand{display:none}
   .has-tabs .top-in{justify-content:flex-end}
 }
+.remind{box-shadow:inset 0 0 0 2px var(--red),var(--sh)}
+.remind .task[hidden]{display:none}
+[hidden]{display:none!important}
