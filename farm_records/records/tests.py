@@ -397,6 +397,24 @@ class WorkerTests(Base):
         self.client.force_login(self.worker)
         self.assertEqual(self.client.get(f'/batch/{self.b1.pk}/').status_code, 403)   # workers never see targets or charts
 
+    def test_owner_overview_has_farm_totals_and_manager_keeps_simple_home(self):
+        for i in range(0, 4):
+            DailyRecord.objects.create(batch=self.b1, date=date.today() - timedelta(days=i), eggs_collected=500, avg_egg_weight_g=63,
+                                       deaths=1, entered_by=self.worker)
+        owner = User.objects.create_user('own2', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
+        self.client.force_login(owner)
+        r = self.client.get('/')
+        self.assertEqual(r.status_code, 200)
+        for t in ('Eggs today', 'Birds alive', 'Feed per bird', 'Eggs per day', 'Laying rate', 'Houses', 'class="kpis"', 'has-tabs wide'):
+            self.assertContains(r, t)
+        self.assertContains(r, '<svg class="chart"', count=2)
+        self.assertNotContains(r, 'cdn.jsdelivr')
+        self.assertEqual(r.context['kpi']['eggs_today'], 500)
+        self.assertEqual(r.context['kpi']['deaths7'], 4)
+        self.assertNotEqual(r.context['kpi']['lay_date'], date.today())          # today is half reported (1 of 2 houses): not used for the rate
+        self.client.force_login(self.sup)
+        self.assertNotContains(self.client.get('/'), 'class="kpis"')            # supervisor keeps the simpler home
+
     def test_line_chart_helper(self):
         from records.charts import line_chart
         self.assertEqual(line_chart(['a'], [{'values': [1]}], 't'), '')                 # one point: no chart

@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% block title %}{{ batch.short_name }}{% endblock %}{% block content %}
+{% extends 'base.html' %}{% block title %}{{ batch.short_name }}{% endblock %}{% block bodyclass %} class="has-tabs wide"{% endblock %}{% block content %}
 <a class="back" href="{% url 'today' %}">← Today</a>
 <h1 class="s">{{ batch.short_name }}</h1>
 <p class="sub">{{ batch.breed_label }} · week {{ s.age_week }} ({{ s.age_days }} days){% if s.phase %} · {{ s.phase }} feed{% endif %}</p>
@@ -10,10 +10,10 @@
   <div class="dl sc ex">{% for r in extras %}<div><span>{{ r.label }}</span><b>{{ r.now|default:"No data" }}</b></div>{% endfor %}</div>
 </section>
 
-{% for c in charts %}<section class="card"><div class="dhead"><div><h2>{{ c.title }}</h2>
+<div class="cols">{% for c in charts %}<section class="card"><div class="dhead"><div><h2>{{ c.title }}</h2>
   <span class="dd">{% if c.now is not None %}Now {{ c.now }}{{ c.unit }}{% if c.target %} · target {{ c.target }}{{ c.unit }}{% endif %}{% endif %}</span></div></div>
   {% if c.svg %}{{ c.svg }}{% if c.target %}<p class="legend2"><span class="lg a"></span>Actual <span class="lg t"></span>Target</p>{% endif %}{% else %}<p class="sub">Not enough days recorded yet.</p>{% endif %}
-</section>{% endfor %}
+</section>{% endfor %}</div>
 
 <section class="card"><h2>Last days</h2>
   <div class="tbl"><div class="th"><span>Day</span><span>Eggs</span><span>Laying</span><span>Died</span><span>Feed g</span></div>

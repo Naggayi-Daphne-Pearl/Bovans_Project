@@ -9,7 +9,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from flocks.models import Batch
-from flocks.permissions import batches_for, can_access_batch, is_worker, role
+from django.db.models import Sum
+
+from flocks.permissions import OWNER, batches_for, can_access_batch, is_worker, role
 from flocks.services import monday, snapshot
 
 from . import history
@@ -120,9 +122,64 @@ def _manager_today(request, batches):
     if no_eggs:
         attention.append({'level': 'warn', 'href': '', 'title': 'No eggs entered yet today',
                           'text': ', '.join(b.short_name for b in no_eggs), 'go': ''})
-    return render(request, 'farm/manager_today.html', {
-        'cards': cards, 'today': td, 'done': done_all, 'total': total_all, 'attention': attention,
-        'houses': len(cards), 'birds': sum(c['s']['live'] for c in cards)})
+    ctx = {'cards': cards, 'today': td, 'done': done_all, 'total': total_all, 'attention': attention,
+           'houses': len(cards), 'birds': sum(c['s']['live'] for c in cards)}
+    if role(request.user) == OWNER:
+        ctx.update(_owner_figures(cards, td))
+        return render(request, 'farm/owner_today.html', ctx)
+    return render(request, 'farm/manager_today.html', ctx)
+
+
+def _owner_figures(cards, td):
+    """Farm-wide numbers for the owner: totals, 30-day eggs and laying charts, and a house comparison."""
+    from . import charts
+    since = td - timedelta(days=29)
+    eggs, birds = {}, {}
+    reported = sum(1 for c in cards if c['jobs'][0][1])
+    today_complete = reported == len(cards)
+    eggs_today = 0
+    feed_kg7 = bird_days7 = deaths7 = 0
+    for c in cards:
+        b = c['batch']
+        pre = b.daily_records.filter(date__lt=since).aggregate(t=Sum('deaths'))['t'] or 0
+        gone = pre
+        for r in b.daily_records.filter(date__gte=since, date__lte=td).order_by('date'):
+            alive = b.placed_count - gone
+            if r.date == td:
+                eggs_today += r.eggs_collected
+            if r.date == td and not today_complete:
+                gone += r.deaths
+                deaths7 += r.deaths
+                continue                          # a half-reported day would show a false drop
+            eggs[r.date] = eggs.get(r.date, 0) + r.eggs_collected
+            birds[r.date] = birds.get(r.date, 0) + max(alive, 0)
+            gone += r.deaths
+            if r.date > td - timedelta(days=7):
+                deaths7 += r.deaths
+        for f in b.feed_records.filter(date__gt=td - timedelta(days=7), date__lte=td):
+            feed_kg7 += float(f.feed_kg)
+            bird_days7 += c['s']['live']
+    days = [since + timedelta(days=i) for i in range(30)]
+    days = [d_ for d_ in days if d_ in eggs]
+    labels = [d_.strftime('%-d %b') for d_ in days]
+    lay = [round(eggs[d_] / birds[d_] * 100, 1) if birds[d_] else None for d_ in days]
+    live = sum(c['s']['live'] for c in cards)
+    tgt = [(float(c['s']['target_lay']), c['s']['live']) for c in cards if c['s']['target_lay']]
+    farm_target = round(sum(t * n for t, n in tgt) / sum(n for _, n in tgt), 1) if tgt else None
+    latest = days[-1] if days else None
+    rows = []
+    for c in cards:
+        st = c['s']
+        rows.append({'c': c, 'tone': _tone(st['actual_lay'], st['target_lay'], 2, 5)})
+    return {
+        'kpi': {
+            'eggs_today': eggs_today, 'reported': reported,
+            'lay': lay[-1] if lay else None, 'lay_date': latest, 'lay_target': farm_target,
+            'deaths7': deaths7, 'live': live,
+            'feed_pb': round(feed_kg7 * 1000 / bird_days7) if bird_days7 else None},
+        'chart_eggs': charts.line_chart(labels, [{'values': [eggs[d_] for d_ in days], 'color': charts.GREEN}], 'Eggs collected per day, whole farm, last 30 days', w=340, h=190),
+        'chart_lay': charts.line_chart(labels, [{'values': lay, 'color': charts.GREEN}], 'Farm laying rate per day, last 30 days', w=340, h=190),
+        'rows': rows}
 
 
 @login_required

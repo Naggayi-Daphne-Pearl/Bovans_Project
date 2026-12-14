@@ -1,0 +1,37 @@
+{% extends 'base.html' %}{% block title %}Farm overview{% endblock %}{% block bodyclass %} class="has-tabs wide"{% endblock %}{% block content %}
+<div class="kicker">{{ today|date:"l" }}</div><h1>{{ today|date:"j F Y" }}</h1>
+<div class="stack">
+<section class="kpis" aria-label="Farm today">
+  <div class="kpi"><span>Eggs today</span><b>{{ kpi.eggs_today }}</b><small>{{ kpi.reported }} of {{ houses }} house{{ houses|pluralize:"s" }} reported</small></div>
+  <div class="kpi"><span>Laying{% if kpi.lay_date %}, {{ kpi.lay_date|date:"j M" }}{% endif %}</span><b>{% if kpi.lay is not None %}{{ kpi.lay }}%{% else %}No data{% endif %}</b><small>{% if kpi.lay_target %}breed target {{ kpi.lay_target }}%{% endif %}</small></div>
+  <div class="kpi"><span>Birds alive</span><b>{{ kpi.live }}</b><small>{{ kpi.deaths7 }} died in 7 days</small></div>
+  <div class="kpi"><span>Feed per bird</span><b>{% if kpi.feed_pb %}{{ kpi.feed_pb }} g{% else %}No data{% endif %}</b><small>average, last 7 days</small></div>
+</section>
+
+<div class="cols">
+{% if attention %}<section class="card also"><h2>Needs attention</h2>
+  {% for a in attention %}{% if a.href %}<a class="task todo att-{{ a.level }}" href="{{ a.href }}">{% else %}<div class="task todo att-{{ a.level }}">{% endif %}
+    <span class="ti warn" aria-hidden="true">!</span>
+    <span class="tt"><b>{{ a.title }}</b><small>{{ a.text }}</small></span>{% if a.go %}<span class="tb">{{ a.go }}</span>{% endif %}
+  {% if a.href %}</a>{% else %}</div>{% endif %}{% endfor %}
+</section>{% else %}<section class="card"><div class="task done" style="border:0;min-height:0"><span class="ti" aria-hidden="true"></span><span class="tt"><b>Nothing needs attention</b><small>No open problems or vaccinations due</small></span></div></section>{% endif %}
+<section class="card"><div class="prog-top"><span class="prog-t">{{ done }} of {{ total }} jobs done today</span></div>
+  <div class="bar"><i style="--n:{{ done }};--t:{{ total|default:1 }}"></i></div>
+  <p class="hint">Eggs, feed, lights and weighing, across all houses.</p></section>
+</div>
+
+<div class="cols">
+<section class="card"><h2>Eggs per day</h2><span class="dd">Whole farm, last 30 days</span>{% if chart_eggs %}{{ chart_eggs }}{% else %}<p class="sub">Not enough days recorded yet.</p>{% endif %}</section>
+<section class="card"><h2>Laying rate</h2><span class="dd">Whole farm, last 30 days</span>{% if chart_lay %}{{ chart_lay }}{% else %}<p class="sub">Not enough days recorded yet.</p>{% endif %}</section>
+</div>
+
+<section class="card"><h2>Houses</h2>
+  <div class="htbl"><div class="th"><span>House</span><span class="opt">Birds</span><span>Laying</span><span class="opt">Target</span><span class="opt">Egg g</span><span class="opt">Today</span><span>Status</span></div>
+  {% for r in rows %}<a href="{% url 'batch' r.c.batch.pk %}"><span><b>{{ r.c.batch.short_name }}</b><small>Week {{ r.c.s.age_week }}</small></span>
+    <span class="opt">{{ r.c.s.live }}</span><span>{% if r.c.s.actual_lay is not None %}{{ r.c.s.actual_lay }}%{% else %}-{% endif %}</span>
+    <span class="opt">{% if r.c.s.target_lay %}{{ r.c.s.target_lay }}%{% else %}-{% endif %}</span><span class="opt">{{ r.c.s.actual_egg_weight|default:"-" }}</span>
+    <span class="opt">{{ r.c.done }} of {{ r.c.total }}</span>
+    <span>{% if r.tone == 'ok' %}<i class="pill done">On track</i>{% elif r.tone == 'watch' %}<i class="pill partial">Watch</i>{% elif r.tone == 'bad' %}<i class="pill missing">Off target</i>{% else %}<i class="pill">No data</i>{% endif %}</span></a>{% endfor %}</div>
+</section>
+</div>
+{% endblock %}
