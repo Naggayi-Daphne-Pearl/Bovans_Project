@@ -12,6 +12,7 @@
     <a class="lrow" href="{% url 'houses' %}"><span><b>Houses</b><small>Names, tasks and flock details</small></span></a>
     <a class="lrow" href="{% url 'team' %}"><span><b>Team</b><small>Who works in which house</small></span></a>
     <a class="lrow" href="{% url 'vaccine_plan' %}"><span><b>Vaccination plan</b><small>What is due and when</small></span></a>
+    {% if is_owner %}<a class="lrow" href="{% url 'export' %}"><span><b>Export to Excel</b><small>Download the farm's records</small></span></a>{% endif %}
   </section>{% endif %}
   <section class="card list">
     <div class="lrow"><span><b>{{ user.first_name|default:"Signed in" }}</b><small>{{ role_label }}</small></span></div>

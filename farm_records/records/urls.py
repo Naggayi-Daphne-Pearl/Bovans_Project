@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import vaccine_views, views
+from . import export, vaccine_views, views
 
 urlpatterns = [
     path('', views.today, name='today'),
@@ -15,6 +15,7 @@ urlpatterns = [
     path('vaccines/<int:pk>/remove/', vaccine_views.vaccine_remove, name='vaccine_remove'),
     path('add/', views.add_actions, name='add'),
     path('more/', views.more, name='more'),
+    path('export/', export.export_page, name='export'),
     path('houses/', views.houses, name='houses'),
     path('sw.js', views.service_worker, name='sw'),
     path('batch/<int:pk>/', views.batch_detail, name='batch'),

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block title %}Export to Excel{% endblock %}{% block bodyclass %} class="has-tabs wide"{% endblock %}{% block content %}
+<a class="back" href="{% url 'more' %}">← More</a>
+<h1 class="s">Export to Excel</h1>
+<p class="sub">Download the farm's records as a spreadsheet.</p>
+<div class="stack">
+<section class="card">
+  <form method="get" class="lform">
+    <div class="field"><label for="from">From</label><input type="date" id="from" name="from" value="{{ start|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+    <div class="field"><label for="to">To</label><input type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+    <p class="hint">{{ days }} day{{ days|pluralize }} selected. The longest range is one year.</p>
+    <div class="hbtns"><button class="btnp" type="submit">Update range</button><button class="btnp" type="submit" name="download" value="1">Download Excel file</button></div>
+  </form>
+</section>
+<section class="card"><h2>What is in the file</h2>
+  <div class="dl"><div><span>Summary</span><b>One row per house, with breed targets</b></div>
+  <div><span>Daily</span><b>Eggs, laying rate, bad eggs, deaths, feed, lights</b></div>
+  <div><span>Bird weights</span><b>Weekly averages</b></div>
+  <div><span>Vaccinations</span><b>Due and given</b></div>
+  <div><span>Problems</span><b>What workers reported</b></div></div>
+</section>
+</div>
+{% endblock %}

@@ -557,7 +557,8 @@ def add_actions(request):
 def more(request):
     from flocks.permissions import role
     labels = {'worker': 'Worker', 'supervisor': 'Supervisor', 'owner': 'Owner', 'admin': 'Admin'}
-    return render(request, 'farm/more.html', {'worker': is_worker(request.user), 'role_label': labels.get(role(request.user), '')})
+    return render(request, 'farm/more.html', {'worker': is_worker(request.user), 'role_label': labels.get(role(request.user), ''),
+                                                'is_owner': role(request.user) in (OWNER, 'admin')})
 
 
 @login_required

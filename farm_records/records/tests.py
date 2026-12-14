@@ -424,6 +424,40 @@ class WorkerTests(Base):
             r = self.client.get('/')
             self.assertContains(r, 'class="tabs"'); self.assertContains(r, 'has-tabs')
 
+    def test_owner_excel_export(self):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+        for i in range(1, 4):
+            DailyRecord.objects.create(batch=self.b1, date=date.today() - timedelta(days=i), eggs_collected=500, avg_egg_weight_g=63,
+                                       deaths=1, cracked=5, entered_by=self.worker)
+        FeedRecord.objects.create(batch=self.b1, date=date.today() - timedelta(days=1), feed_kg=60, entered_by=self.worker)
+        self.note(text='=HYPERLINK("http://evil","x")')                              # worker text that looks like a formula
+        owner = User.objects.create_user('own4', password='x'); owner.groups.add(Group.objects.get(name='Owner'))
+        # only the owner (and admin) may export: workers and supervisors get 403
+        for u in (self.worker, self.sup):
+            self.client.force_login(u)
+            self.assertEqual(self.client.get('/export/').status_code, 403)
+            self.assertEqual(self.client.get('/export/?download=1').status_code, 403)
+        self.client.force_login(owner)
+        page = self.client.get('/export/')
+        self.assertContains(page, 'Download Excel file'); self.assertContains(self.client.get('/more/'), 'Export to Excel')
+        r = self.client.get('/export/?download=1')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('spreadsheetml', r['Content-Type']); self.assertIn('attachment', r['Content-Disposition'])
+        wb = load_workbook(BytesIO(r.content))
+        self.assertEqual(wb.sheetnames, ['Summary', 'Daily', 'Bird weights', 'Vaccinations', 'Problems'])
+        daily = list(wb['Daily'].values)
+        self.assertEqual(daily[0][:4], ('Date', 'House', 'Eggs', 'Laying %'))
+        self.assertEqual(len(daily), 4)                                                # header + 3 days
+        self.assertEqual(daily[1][2], 500); self.assertEqual(daily[1][9], 1)
+        self.assertEqual([c for c in daily if c[11] == 60][0][12], 100)                # 60 kg over 600 birds = 100 g
+        problems = list(wb['Problems'].values)
+        self.assertTrue(str(problems[1][4]).startswith("'="))                          # no live formulas from worker text
+        # bad or huge ranges are clamped, never crash
+        self.assertEqual(self.client.get('/export/?download=1&from=junk&to=also-junk').status_code, 200)
+        self.assertEqual(self.client.get('/export/?download=1&from=1990-01-01&to=2999-01-01').status_code, 200)
+
     def test_line_chart_helper(self):
         from records.charts import line_chart
         self.assertEqual(line_chart(['a'], [{'values': [1]}], 't'), '')                 # one point: no chart

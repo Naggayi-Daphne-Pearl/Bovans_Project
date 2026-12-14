@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% block title %}Farm overview{% endblock %}{% block bodyclass %} class="has-tabs wide"{% endblock %}{% block content %}
 <div class="kicker">{{ today|date:"l" }}</div><h1>{{ today|date:"j F Y" }}</h1>
+<a class="pillbtn" href="{% url 'export' %}" style="margin:8px 0 14px;display:inline-block">Export to Excel</a>
 <div class="stack">
 <section class="kpis" aria-label="Farm today">
   <div class="kpi"><span>Eggs today</span><b>{{ kpi.eggs_today }}</b><small>{{ kpi.reported }} of {{ houses }} house{{ houses|pluralize:"s" }} reported</small></div>
