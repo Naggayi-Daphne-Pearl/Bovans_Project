@@ -1,17 +1,17 @@
-{% extends 'base.html' %}{% block title %}{% if u %}Change worker{% else %}Add a worker{% endif %}{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
+{% extends 'base.html' %}{% block title %}{% if u %}Change {{ kind }}{% else %}Add a {{ kind }}{% endif %}{% endblock %}{% block nav %}{% endblock %}{% block bodyclass %}{% endblock %}{% block content %}
 <a class="back" href="{% url 'team' %}">← Team</a>
-<h1 class="s">{% if u %}{{ u.first_name|default:"Worker" }}{% else %}Add a worker{% endif %}</h1>
-<form method="post" class="stack" autocomplete="off">{% csrf_token %}
+<h1 class="s">{% if u %}{{ u.first_name|default:kind|capfirst }}{% else %}Add a {{ kind }}{% endif %}</h1>
+<form method="post" class="stack" autocomplete="off">{% csrf_token %}<input type="hidden" name="kind" value="{{ kind }}">
   <section class="card">
     <div class="field"><label for="first_name">Name</label><input id="first_name" name="first_name" value="{{ data.first_name }}" maxlength="60">{% if errors.first_name %}<small class="bad">{{ errors.first_name }}</small>{% endif %}</div>
-    <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" inputmode="tel" value="{{ data.phone }}" placeholder="0772 123 456"><small class="hint">The worker logs in with this number.</small>{% if errors.phone %}<small class="bad">{{ errors.phone }}</small>{% endif %}</div>
-    <div class="field"><label for="pin">{% if u %}New PIN (optional){% else %}PIN{% endif %}</label><input id="pin" name="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 numbers"><small class="hint">{% if u %}Leave empty to keep the old PIN. Fill it in if the worker forgot theirs.{% else %}4 numbers. Tell the worker, then ask them to keep it private.{% endif %}</small>{% if errors.pin %}<small class="bad">{{ errors.pin }}</small>{% endif %}</div>
+    <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" inputmode="tel" value="{{ data.phone }}" placeholder="0772 123 456"><small class="hint">They log in with this number.</small>{% if errors.phone %}<small class="bad">{{ errors.phone }}</small>{% endif %}</div>
+    <div class="field"><label for="pin">{% if u %}New PIN (optional){% else %}PIN{% endif %}</label><input id="pin" name="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 numbers"><small class="hint">{% if u %}Leave empty to keep the old PIN. Fill it in if they forgot theirs.{% else %}4 numbers. Tell them, then ask them to keep it private.{% endif %}</small>{% if errors.pin %}<small class="bad">{{ errors.pin }}</small>{% endif %}</div>
   </section>
-  <section class="card"><h2>Which houses?</h2>
+  {% if kind == 'worker' %}<section class="card"><h2>Which houses?</h2>
     <div class="tiles">{% for h in houses %}<label class="tile"><input type="checkbox" name="houses" value="{{ h.b.pk }}"{% if h.on %} checked{% endif %}><span>{{ h.b.short_name }}</span></label>{% empty %}<p class="sub">No houses yet.</p>{% endfor %}</div>
-    <p class="hint">The worker sees only these houses.</p></section>
-  {% if u %}<section class="card"><label class="check"><input type="checkbox" name="is_active"{% if data.is_active %} checked{% endif %}><span>This worker can log in</span></label>
+    <p class="hint">The worker sees only these houses.</p></section>{% else %}<p class="sub">A supervisor sees every house, so none are chosen. They can add and change workers, but not other supervisors.</p>{% endif %}
+  {% if u %}<section class="card"><label class="check"><input type="checkbox" name="is_active"{% if data.is_active %} checked{% endif %}><span>They can log in</span></label>
     <p class="hint">Untick when someone leaves. Their past entries stay.</p></section>{% endif %}
-  <div class="cta"><button class="btnd" type="submit">{% if u %}Save{% else %}Add worker{% endif %}</button></div>
+  <div class="cta"><button class="btnd" type="submit">{% if u %}Save{% else %}Add {{ kind }}{% endif %}</button></div>
 </form>
 {% endblock %}

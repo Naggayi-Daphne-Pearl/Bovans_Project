@@ -69,6 +69,38 @@ class TeamTests(TestCase):
         self.assertContains(self.client.get('/'), 'House 1')
         self.assertNotContains(self.client.get('/'), 'House 2')
 
+    def test_owner_adds_and_edits_supervisors_but_supervisor_cannot(self):
+        # a supervisor may not add or change supervisors, even by posting directly
+        r = self.client.post('/team/new/', {'kind': 'supervisor', 'first_name': 'Eve', 'phone': '0772000111', 'pin': '1111'})
+        self.assertEqual(r.status_code, 403); self.assertEqual(self.client.get('/team/new/?kind=supervisor').status_code, 403)
+        self.assertFalse(User.objects.filter(username='256772000111').exists())
+        self.assertNotContains(self.client.get('/team/'), 'Add a supervisor')
+        other = User.objects.create_user('256700000015', password='1', first_name='Other'); other.groups.add(Group.objects.get(name='Supervisor'))
+        self.assertEqual(self.client.get(f'/team/{other.pk}/').status_code, 404)
+        # the owner can
+        owner = User.objects.create_user('256700000012', password='9012'); owner.groups.add(Group.objects.get(name='Owner'))
+        self.client.force_login(owner)
+        self.assertContains(self.client.get('/team/'), 'Add a supervisor')
+        r = self.client.post('/team/new/', {'kind': 'supervisor', 'first_name': 'Eve', 'phone': '0772 000 111', 'pin': '1111', 'houses': [self.b1.pk]})
+        self.assertEqual(r.status_code, 302)
+        eve = User.objects.get(username='256772000111')
+        self.assertTrue(eve.groups.filter(name='Supervisor').exists()); self.assertFalse(eve.groups.filter(name='Worker').exists())
+        self.assertEqual(eve.assigned_batches.count(), 0)                                # supervisors are never assigned houses
+        self.assertContains(self.client.get('/team/'), 'Eve')
+        self.assertEqual(self.client.post(f'/team/{eve.pk}/', {'kind': 'supervisor', 'first_name': 'Evelyn', 'phone': '0772000111', 'pin': '', 'is_active': 'on'}).status_code, 302)
+        eve.refresh_from_db(); self.assertEqual(eve.first_name, 'Evelyn')
+        self.assertEqual(self.client.post(f'/team/{eve.pk}/', {'kind': 'supervisor', 'first_name': 'Evelyn', 'phone': '0772000111'}).status_code, 302)
+        eve.refresh_from_db(); self.assertFalse(eve.is_active)                           # owner can switch a supervisor off
+        # the owner cannot be edited here, and a worker cannot be turned into a supervisor by posting kind
+        self.assertEqual(self.client.get(f'/team/{owner.pk}/').status_code, 404)
+        self.client.post('/team/new/', {'kind': 'worker', 'first_name': 'Wes', 'phone': '0772000222', 'pin': '2222'})
+        self.assertTrue(User.objects.get(username='256772000222').groups.filter(name='Worker').exists())
+        self.client.logout()
+        eve.is_active = True; eve.save()
+        self.assertEqual(self.client.post('/login/', {'phone': '0772000111', 'pin': '1111'}).status_code, 302)
+        self.assertNotContains(self.client.get('/'), 'Reminders')                        # lands on the supervisor home, not the worker page
+        self.assertEqual(self.client.get('/team/').status_code, 200)
+
     def test_validation(self):
         for bad in ({'first_name': '', 'phone': '0772123456', 'pin': '1234'}, {'first_name': 'A', 'phone': 'abc', 'pin': '1234'},
                     {'first_name': 'A', 'phone': '0772123456', 'pin': '12'}, {'first_name': 'A', 'phone': '0772123456', 'pin': ''}):
