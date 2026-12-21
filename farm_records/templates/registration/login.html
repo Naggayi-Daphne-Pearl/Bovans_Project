@@ -1,12 +1,25 @@
 {% extends 'base.html' %}{% block title %}Log in{% endblock %}{% block content %}
-<div class="login"><h1 class="s">Log in</h1><p class="sub">Use your phone number and your 4-digit PIN.</p>
+<div class="login"><h1 class="s">Log in</h1><p class="sub">Use your phone number and your PIN or password.</p>
 <div class="stack">
 {% if error %}<div class="msg error" role="alert">{{ error }}</div>{% endif %}
 <form method="post" action="{% url 'login' %}" class="card">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
 <div class="f"><label for="phone">Phone number</label>
   <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0772 123 456" required autofocus></div>
-<div class="f"><label for="pin">PIN <span class="hint">4 numbers</span></label>
-  <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" placeholder="••••" required></div>
+<div class="f"><label for="pin">PIN or password <span class="hint">Workers: 4 numbers</span></label>
+  <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="none" placeholder="••••" required>
+  <button class="link2" type="button" id="kbd">Type letters (password)</button></div>
 <button class="btnp" type="submit">Log in →</button>
 <p class="note">You stay logged in on this phone.</p></form></div></div>
+<script>
+// Phones open the number pad for worker PINs; this switches to the letter keyboard for passwords.
+(function () {
+  var b = document.getElementById('kbd'), i = document.getElementById('pin');
+  b.addEventListener('click', function () {
+    var numbers = i.getAttribute('inputmode') === 'numeric';
+    i.setAttribute('inputmode', numbers ? 'text' : 'numeric');
+    b.textContent = numbers ? 'Type numbers (PIN)' : 'Type letters (password)';
+    i.blur(); i.focus();
+  });
+})();
+</script>
 {% endblock %}

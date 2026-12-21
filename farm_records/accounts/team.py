@@ -14,10 +14,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from flocks.models import Batch
 from flocks.permissions import ADMIN, OWNER, is_worker, role
 
+from .credentials import secret_error
 from .phone import normalize_phone
 
 User = get_user_model()
-PIN = re.compile(r'^\d{4}$')
 
 
 def show_phone(username):
@@ -71,17 +71,20 @@ def _form(request, user=None, kind='worker'):
     name = data['first_name'].strip()
     who = 'supervisor' if kind == 'supervisor' else 'worker'
     phone = normalize_phone(data['phone'])
-    pin = request.POST.get('pin', '').strip()
+    secret = kind == 'supervisor'                                # supervisors need a password, workers a PIN
+    pin = request.POST.get('pin', '')
+    if not secret:
+        pin = pin.strip()
     if not name:
         errors['first_name'] = f'Enter the {who}\'s name.'
     if not phone:
         errors['phone'] = 'Enter a phone number like 0772 123 456.'
     elif User.objects.filter(username=phone).exclude(pk=user.pk if user else None).exists():
         errors['phone'] = 'That phone number is already used by someone else.'
-    if user is None and not PIN.match(pin):
-        errors['pin'] = 'Choose a PIN of exactly 4 numbers.'
-    elif pin and not PIN.match(pin):
-        errors['pin'] = 'The PIN must be exactly 4 numbers, or leave it empty to keep the old one.'
+    if pin or user is None:
+        problem = secret_error(pin, password=secret, user=user or User(username=phone or '', first_name=name))
+        if problem:
+            errors['pin'] = problem
     ctx['errors'] = errors
     if errors:
         return False, ctx
@@ -115,7 +118,8 @@ def team_new(request):
         return HttpResponseForbidden('Only the owner can add a supervisor.')
     ok, ctx = _form(request, kind=kind)
     if ok:
-        messages.success(request, f"{ctx['saved'].first_name} was added. Give them the phone number and the PIN.")
+        word = 'password' if kind == 'supervisor' else 'PIN'
+        messages.success(request, f"{ctx['saved'].first_name} was added. Give them the phone number and the {word}.")
         return redirect('team')
     return render(request, 'farm/team_edit.html', ctx)
 

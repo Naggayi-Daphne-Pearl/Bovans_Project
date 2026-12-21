@@ -3,7 +3,7 @@ from html import escape
 
 from django.utils.safestring import mark_safe
 
-GREEN, GREY, GRID = '#16794A', '#8A93A0', '#E3E6EB'
+GREEN, GREY, GRID = '#7C3A1D', '#8A93A0', '#E3E6EB'
 
 
 def _fmt(v, span):

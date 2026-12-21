@@ -12,7 +12,7 @@ The app runs as one Docker service plus Railway's Postgres. Everything that must
    | `DJANGO_SECRET_KEY` | a long random value, for example the output of `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
    | `DJANGO_DEBUG` | `0` |
    | `BOOTSTRAP_OWNER_PHONE` | the owner's phone, for example `0772123456` |
-   | `BOOTSTRAP_OWNER_PIN` | 4 numbers the owner will use to log in |
+   | `BOOTSTRAP_OWNER_PASSWORD` | the owner's first password: at least 8 characters, not only numbers, not a common word |
    | `BOOTSTRAP_OWNER_NAME` | for example `Edgar` |
 
 4. **Get a public address:** app service, *Settings*, *Networking*, *Generate Domain*. Railway sets `RAILWAY_PUBLIC_DOMAIN` for you, which the app uses for allowed hosts and secure cookies. If you add your own domain later, set `DJANGO_ALLOWED_HOSTS` to it too. The settings only trust the Railway domain for form submissions, so a custom domain needs a small settings change first.
@@ -22,7 +22,7 @@ The app runs as one Docker service plus Railway's Postgres. Everything that must
    python manage.py seed_houses --arrival 2026-04-08 --count 5 --placed 600
    ```
    Use the date the birds arrived. Names, numbers and tasks can then be changed in the app under Houses.
-7. **Log in** at the Railway address with the owner phone and PIN. The owner adds supervisors and workers under Team.
+7. **Log in** at the Railway address with the owner phone and password. Change it under *More*, then delete `BOOTSTRAP_OWNER_PASSWORD` from Railway. The owner adds supervisors and workers under Team.
 
 ## Checks after each deploy
 - `/healthz/` says `ok`.
@@ -34,7 +34,9 @@ The app runs as one Docker service plus Railway's Postgres. Everything that must
 - **Backups:** turn on Railway's Postgres backups. All farm records live in the database.
 - **Login lockout:** after 5 wrong PINs a phone number is locked for 15 minutes. The count is kept in the database so every worker process shares it.
 - **Time zone:** Africa/Kampala. Reminder deadlines are in `reminders/services.py`.
-- **Secrets:** never commit `.env` files. Change `BOOTSTRAP_OWNER_PIN` only in Railway; the owner account is created once and later changes to that variable do nothing, so to reset the PIN use the admin or the Team screen.
+- **Secrets:** never commit `.env` files.
+- **Logins:** workers use a 4-digit PIN, supervisors and owners a password. A supervisor or owner who still has a PIN must choose a password at their next login. Everyone can change their own under *More*.
+- **Forgotten logins:** the Team screen resets workers (by a supervisor or the owner) and supervisors (by the owner). For the owner, open a shell on the app service (`railway ssh`) and run `python manage.py reset_login 0772123456` with the owner's phone. It asks for the new password. Changing `BOOTSTRAP_OWNER_PASSWORD` does nothing once the owner exists.
 
 ## Not done yet
-WhatsApp reminders, a stronger login for owners and supervisors than a 4-digit PIN, and Edgar's logo and colours.
+WhatsApp reminders, and a self-service password reset (it needs SMS or email). The logo and colours are our own placeholders until Edgar supplies theirs: `static/icon.svg` and the `--brand` colours at the top of `static/css/farm.css` (also repeated in `static/manifest.json`, `templates/base.html` and `records/charts.py`).

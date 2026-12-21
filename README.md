@@ -3,8 +3,8 @@
 Production records for a Bovans Brown layer farm in Jinja, Uganda. Django, server-rendered pages, built to work on slow data and offline.
 
 ## What it does
-- **Workers** (phone and PIN login): eggs, feed, lights, weekly bird weights, vaccinations, problem reports. Entries are saved on the phone first and sent when there is signal.
-- **Supervisors and owners:** houses and what workers record, the team and who works in which house, the vaccination plan, problems reported.
+- **Workers** (phone and 4-digit PIN login): eggs, feed, lights, weekly bird weights, vaccinations, problem reports. Entries are saved on the phone first and sent when there is signal.
+- **Supervisors and owners** (phone and password login): houses and what workers record, the team and who works in which house, the vaccination plan, problems reported.
 - Breed targets come from the Bovans Brown cage tables (`farm_records/standards_data`).
 
 ## Run it locally

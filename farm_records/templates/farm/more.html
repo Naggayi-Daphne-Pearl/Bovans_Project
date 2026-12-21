@@ -16,6 +16,7 @@
   </section>{% endif %}
   <section class="card list">
     <div class="lrow"><span><b>{{ user.first_name|default:"Signed in" }}</b><small>{{ role_label }}</small></span></div>
+    <a class="lrow" href="{% url 'password' %}"><span><b>Change my {% if worker %}PIN{% else %}password{% endif %}</b><small>What you log in with</small></span></a>
     <form method="post" action="{% url 'logout' %}" data-logout class="lform">{% csrf_token %}<button class="btnd" type="submit">Log out</button></form>
   </section>
 </div>
