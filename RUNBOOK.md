@@ -39,4 +39,4 @@ The app runs as one Docker service plus Railway's Postgres. Everything that must
 - **Forgotten logins:** the Team screen resets workers (by a supervisor or the owner) and supervisors (by the owner). For the owner, open a shell on the app service (`railway ssh`) and run `python manage.py reset_login 0772123456` with the owner's phone. It asks for the new password. Changing `BOOTSTRAP_OWNER_PASSWORD` does nothing once the owner exists.
 
 ## Not done yet
-WhatsApp reminders, and a self-service password reset (it needs SMS or email). The logo and colours are our own placeholders until Edgar supplies theirs: `static/icon.svg` and the `--brand` colours at the top of `static/css/farm.css` (also repeated in `static/manifest.json`, `templates/base.html` and `records/charts.py`).
+WhatsApp reminders, and a self-service password reset (it needs SMS or email). The logo and navy and yellow theme are our own placeholders until Edgar supplies theirs: `static/icon.svg` and the `--brand` colours at the top of `static/css/farm.css` (also repeated in `static/manifest.json`, `templates/base.html` and `records/charts.py`).
