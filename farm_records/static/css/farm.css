@@ -448,3 +448,6 @@ h1{font-weight:700}h2{font-weight:800}
   .has-tabs .tab.add.on span{color:var(--brand)}
   .has-tabs .tab.add.on i{background:var(--brand);color:var(--yolk)}
 }
+.pw{position:relative;display:flex;flex-direction:column}
+.pw input{width:100%;box-sizing:border-box;padding-right:104px!important}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:99px;background:var(--brand-bg);color:var(--brand);font:800 14px Nunito,system-ui,sans-serif;cursor:pointer}
