@@ -24,6 +24,11 @@ The app runs as one Docker service plus Railway's Postgres. Everything that must
    Use the date the birds arrived. Names, numbers and tasks can then be changed in the app under Houses.
 7. **Log in** at the Railway address with the owner phone and password. Change it under *More*, then delete `BOOTSTRAP_OWNER_PASSWORD` from Railway. The owner adds supervisors and workers under Team.
 
+## Super admin and owners
+Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (a strong password) on the app service and redeploy. Then delete the password variable. The super admin signs in at `/admin/` with the email.
+
+To add an owner: `/admin/`, *Owners*, *Add owner*. Enter name, phone and a temporary 4-digit PIN. The owner signs in at the normal login page and must choose a password before doing anything else. To reset an owner, open them and enter a new temporary PIN.
+
 ## Checks after each deploy
 - `/healthz/` says `ok`.
 - Log in, open `/owner/`, then Log out and confirm you land on the login page.

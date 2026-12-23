@@ -244,3 +244,46 @@ class PasswordTests(TestCase):
         self.assertEqual(self.client.post('/login/', {'phone': '0700000012', 'pin': 'green-gate-41'}).status_code, 302)
         with self.assertRaises(CommandError):
             call_command('reset_login', '0799999999', password='green-gate-41', stdout=StringIO())
+
+
+class SuperAdminTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_superuser('boss@example.com', 'boss@example.com', 'long-test-pass-91')
+
+    def _add(self, **extra):
+        data = {'first_name': 'Edgar', 'phone': '0772 123 456', 'temp_pin': '4821', 'is_active': 'on', **extra}
+        return self.client.post('/admin/accounts/owner/add/', data)
+
+    def test_new_owner_must_choose_a_password(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self._add().status_code, 302)
+        owner = User.objects.get(username='256772123456')
+        self.assertTrue(owner.groups.filter(name='Owner').exists())
+        self.assertFalse(owner.is_staff)
+        self.client.logout()
+        r = self.client.post('/login/', {'phone': '0772123456', 'pin': '4821'})
+        self.assertRedirects(r, '/password/', fetch_redirect_response=False)
+        self.assertRedirects(self.client.get('/owner/'), '/password/', fetch_redirect_response=False)
+
+    def test_temporary_pin_must_be_four_numbers(self):
+        self.client.force_login(self.admin)
+        for bad in ('', '12', 'abcd', 'a-long-password'):
+            self.assertEqual(self._add(temp_pin=bad).status_code, 200)
+        self.assertFalse(User.objects.filter(username='256772123456').exists())
+
+    def test_only_superusers(self):
+        staff = User.objects.create_user('staff', password='x-test-pass-91', is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self._add().status_code, 403)
+
+    def test_create_admin_command_is_repeatable(self):
+        import os
+        from unittest.mock import patch
+
+        from django.core.management import call_command
+        env = {'BOOTSTRAP_ADMIN_EMAIL': 'New@Example.com', 'BOOTSTRAP_ADMIN_PASSWORD': 'another-test-pass-37'}
+        with patch.dict(os.environ, env):
+            call_command('create_admin', verbosity=0, stdout=open(os.devnull, 'w'))
+            call_command('create_admin', verbosity=0, stdout=open(os.devnull, 'w'))
+        self.assertEqual(User.objects.filter(username='new@example.com', is_superuser=True).count(), 1)
